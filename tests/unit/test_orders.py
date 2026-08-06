@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from roketmonster.modules.orders.domain.models import Customer, OrderItem, SalesOrder
@@ -10,7 +10,7 @@ def create_order(quantity: int = 2) -> SalesOrder:
         source="Test Store",
         source_order_id="ORDER-1",
         store_id="STORE-1",
-        placed_at=datetime.now(timezone.utc),
+        placed_at=datetime.now(UTC),
         customer=Customer(name="Cliente"),
         items=[
             OrderItem(

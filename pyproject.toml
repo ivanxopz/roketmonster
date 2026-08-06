@@ -10,8 +10,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Ivan Höger" }]
 dependencies = [
+    "alembic>=1.14,<2",
     "pydantic>=2.10,<3",
     "python-dotenv>=1,<2",
+    "sqlalchemy>=2.0,<3",
 ]
 
 [project.optional-dependencies]

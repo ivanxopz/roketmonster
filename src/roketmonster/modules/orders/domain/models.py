@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator
 
 
-class OrderStatus(str, Enum):
+class OrderStatus(StrEnum):
     DRAFT = "draft"
     PENDING_REVIEW = "pending_review"
     CONFIRMED = "confirmed"
@@ -20,7 +20,7 @@ class OrderStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-class DocumentType(str, Enum):
+class DocumentType(StrEnum):
     RECEIPT = "receipt"
     INVOICE = "invoice"
     PAYMENT_PROOF = "payment_proof"
@@ -50,6 +50,14 @@ class OrderDocument(BaseModel):
     external_id: str | None = None
     file_name: str | None = None
     download_url: str | None = None
+
+
+class OrderEvent(BaseModel):
+    event_type: str = Field(min_length=1, max_length=80)
+    occurred_at: datetime
+    previous_status: OrderStatus | None = None
+    new_status: OrderStatus | None = None
+    message: str | None = Field(default=None, max_length=1000)
 
 
 class SalesOrder(BaseModel):

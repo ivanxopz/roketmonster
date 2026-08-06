@@ -1,0 +1,51 @@
+"""Puertos de persistencia del módulo de pedidos."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from roketmonster.modules.orders.domain.models import OrderEvent, OrderStatus, SalesOrder
+
+
+class OrderRepository(ABC):
+    """Contrato independiente de SQLAlchemy, SQLite o servicios externos."""
+
+    @abstractmethod
+    def save(self, order: SalesOrder) -> int:
+        """Crea o actualiza idempotentemente un pedido y devuelve su ID interno."""
+
+    @abstractmethod
+    def get(
+        self,
+        *,
+        source: str,
+        source_order_id: str,
+        store_id: str | None = None,
+    ) -> SalesOrder | None:
+        """Busca un pedido por su identidad externa estable."""
+
+    @abstractmethod
+    def list(self, *, limit: int = 100, offset: int = 0) -> list[SalesOrder]:
+        """Lista pedidos en orden descendente de fecha."""
+
+    @abstractmethod
+    def update_status(
+        self,
+        *,
+        source: str,
+        source_order_id: str,
+        status: OrderStatus,
+        store_id: str | None = None,
+        message: str | None = None,
+    ) -> bool:
+        """Actualiza el estado y registra el cambio cuando corresponde."""
+
+    @abstractmethod
+    def history(
+        self,
+        *,
+        source: str,
+        source_order_id: str,
+        store_id: str | None = None,
+    ) -> list[OrderEvent]:
+        """Devuelve la trazabilidad cronológica del pedido."""

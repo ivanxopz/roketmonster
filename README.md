@@ -30,9 +30,9 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 1 incorpora configuración segura, modelo universal de pedidos,
-contrato para canales de venta, pruebas y decisiones arquitectónicas iniciales.
-Todavía no incluye interfaz, persistencia ni conectores reales.
+La Iteración 2 incorpora configuración segura, modelo universal de pedidos,
+contrato para canales de venta, persistencia SQLite, migraciones y trazabilidad.
+Todavía no incluye interfaz ni conectores reales.
 
 ## Pruebas
 
@@ -42,6 +42,17 @@ Con el entorno de desarrollo instalado:
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
+
+## Base de datos
+
+SQLite es el almacenamiento local predeterminado. El esquema se aplica con:
+
+```powershell
+alembic upgrade head
+```
+
+Los módulos consumen `OrderRepository`; no dependen directamente de SQLite o
+SQLAlchemy. Esto permite incorporar PostgreSQL sin reescribir el dominio.
 
 ## Seguridad
 

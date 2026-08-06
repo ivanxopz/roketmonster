@@ -1,0 +1,307 @@
+"""Adaptador SQLAlchemy compatible con SQLite para pedidos."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload, sessionmaker
+
+from roketmonster.modules.orders.application.repositories import OrderRepository
+from roketmonster.modules.orders.domain.models import (
+    Customer,
+    DocumentType,
+    OrderDocument,
+    OrderEvent,
+    OrderItem,
+    OrderStatus,
+    SalesOrder,
+)
+from roketmonster.modules.orders.infrastructure.orm import (
+    CustomerRecord,
+    OrderDocumentRecord,
+    OrderEventRecord,
+    OrderItemRecord,
+    OrderRecord,
+    SalesSourceRecord,
+)
+
+
+def _store_id(value: str | None) -> str:
+    return value or "default"
+
+
+class SqliteOrderRepository(OrderRepository):
+    def __init__(self, session_factory: sessionmaker[Session]):
+        self._session_factory = session_factory
+
+    def save(self, order: SalesOrder) -> int:
+        with self._session_factory.begin() as session:
+            record = self._find_record(
+                session,
+                source=order.source,
+                source_order_id=order.source_order_id,
+                store_id=order.store_id,
+            )
+            created = record is None
+            if created:
+                self._ensure_source(session, order.source)
+                customer = self._find_or_create_customer(session, order.customer)
+                record = OrderRecord(
+                    source_key=order.source,
+                    store_id=_store_id(order.store_id),
+                    source_order_id=order.source_order_id,
+                    customer=customer,
+                    status=order.status.value,
+                    placed_at=order.placed_at,
+                    currency=order.currency,
+                    subtotal=order.subtotal,
+                    shipping_total=order.shipping_total,
+                    discount_total=order.discount_total,
+                    grand_total=order.grand_total,
+                    notes=order.notes,
+                )
+                session.add(record)
+                session.flush()
+                record.events.append(
+                    OrderEventRecord(
+                        event_type="order_created",
+                        occurred_at=datetime.now(UTC),
+                        new_status=order.status.value,
+                    )
+                )
+            else:
+                previous_status = record.status
+                self._update_customer(record.customer, order.customer)
+                self._update_order(record, order)
+                if previous_status != order.status.value:
+                    record.events.append(
+                        OrderEventRecord(
+                            event_type="status_changed",
+                            occurred_at=datetime.now(UTC),
+                            previous_status=previous_status,
+                            new_status=order.status.value,
+                            message="Estado actualizado durante sincronización.",
+                        )
+                    )
+
+            record.items = [self._item_record(item) for item in order.items]
+            record.documents = [self._document_record(document) for document in order.documents]
+            session.flush()
+            return record.id
+
+    def get(
+        self, *, source: str, source_order_id: str, store_id: str | None = None
+    ) -> SalesOrder | None:
+        with self._session_factory() as session:
+            record = self._find_record(
+                session,
+                source=source,
+                source_order_id=source_order_id,
+                store_id=store_id,
+                eager=True,
+            )
+            return self._to_domain(record) if record else None
+
+    def list(self, *, limit: int = 100, offset: int = 0) -> list[SalesOrder]:
+        if limit < 1 or limit > 1000 or offset < 0:
+            raise ValueError("limit debe estar entre 1 y 1000 y offset no puede ser negativo.")
+
+        with self._session_factory() as session:
+            statement = (
+                select(OrderRecord)
+                .options(
+                    selectinload(OrderRecord.customer),
+                    selectinload(OrderRecord.items),
+                    selectinload(OrderRecord.documents),
+                )
+                .order_by(OrderRecord.placed_at.desc(), OrderRecord.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+            return [self._to_domain(record) for record in session.scalars(statement)]
+
+    def update_status(
+        self,
+        *,
+        source: str,
+        source_order_id: str,
+        status: OrderStatus,
+        store_id: str | None = None,
+        message: str | None = None,
+    ) -> bool:
+        with self._session_factory.begin() as session:
+            record = self._find_record(
+                session,
+                source=source,
+                source_order_id=source_order_id,
+                store_id=store_id,
+            )
+            if record is None:
+                return False
+            if record.status == status.value:
+                return True
+
+            previous = record.status
+            record.status = status.value
+            record.events.append(
+                OrderEventRecord(
+                    event_type="status_changed",
+                    occurred_at=datetime.now(UTC),
+                    previous_status=previous,
+                    new_status=status.value,
+                    message=message,
+                )
+            )
+            return True
+
+    def history(
+        self,
+        *,
+        source: str,
+        source_order_id: str,
+        store_id: str | None = None,
+    ) -> list[OrderEvent]:
+        with self._session_factory() as session:
+            record = self._find_record(
+                session,
+                source=source,
+                source_order_id=source_order_id,
+                store_id=store_id,
+            )
+            if record is None:
+                return []
+
+            statement = (
+                select(OrderEventRecord)
+                .where(OrderEventRecord.order_id == record.id)
+                .order_by(OrderEventRecord.occurred_at, OrderEventRecord.id)
+            )
+            return [
+                OrderEvent(
+                    event_type=event.event_type,
+                    occurred_at=event.occurred_at,
+                    previous_status=event.previous_status,
+                    new_status=event.new_status,
+                    message=event.message,
+                )
+                for event in session.scalars(statement)
+            ]
+
+    @staticmethod
+    def _find_record(
+        session: Session,
+        *,
+        source: str,
+        source_order_id: str,
+        store_id: str | None,
+        eager: bool = False,
+    ) -> OrderRecord | None:
+        statement = select(OrderRecord).where(
+            OrderRecord.source_key == source.strip().lower().replace(" ", "-"),
+            OrderRecord.store_id == _store_id(store_id),
+            OrderRecord.source_order_id == source_order_id,
+        )
+        if eager:
+            statement = statement.options(
+                selectinload(OrderRecord.customer),
+                selectinload(OrderRecord.items),
+                selectinload(OrderRecord.documents),
+            )
+        return session.scalar(statement)
+
+    @staticmethod
+    def _ensure_source(session: Session, source: str) -> None:
+        if session.get(SalesSourceRecord, source) is None:
+            session.add(
+                SalesSourceRecord(
+                    key=source,
+                    display_name=source.replace("-", " ").title(),
+                )
+            )
+
+    @staticmethod
+    def _find_or_create_customer(session: Session, customer: Customer) -> CustomerRecord:
+        record = None
+        if customer.email:
+            record = session.scalar(
+                select(CustomerRecord).where(CustomerRecord.email == customer.email.lower())
+            )
+        if record is None:
+            record = CustomerRecord(
+                name=customer.name,
+                email=customer.email.lower() if customer.email else None,
+                phone=customer.phone,
+            )
+            session.add(record)
+        else:
+            SqliteOrderRepository._update_customer(record, customer)
+        return record
+
+    @staticmethod
+    def _update_customer(record: CustomerRecord, customer: Customer) -> None:
+        record.name = customer.name
+        record.email = customer.email.lower() if customer.email else None
+        record.phone = customer.phone
+
+    @staticmethod
+    def _update_order(record: OrderRecord, order: SalesOrder) -> None:
+        record.status = order.status.value
+        record.placed_at = order.placed_at
+        record.currency = order.currency
+        record.subtotal = order.subtotal
+        record.shipping_total = order.shipping_total
+        record.discount_total = order.discount_total
+        record.grand_total = order.grand_total
+        record.notes = order.notes
+
+    @staticmethod
+    def _item_record(item: OrderItem) -> OrderItemRecord:
+        return OrderItemRecord(**item.model_dump())
+
+    @staticmethod
+    def _document_record(document: OrderDocument) -> OrderDocumentRecord:
+        data = document.model_dump(mode="json")
+        return OrderDocumentRecord(**data)
+
+    @staticmethod
+    def _to_domain(record: OrderRecord) -> SalesOrder:
+        return SalesOrder(
+            source=record.source_key,
+            source_order_id=record.source_order_id,
+            store_id=None if record.store_id == "default" else record.store_id,
+            status=OrderStatus(record.status),
+            placed_at=record.placed_at,
+            customer=Customer(
+                name=record.customer.name,
+                email=record.customer.email,
+                phone=record.customer.phone,
+            ),
+            items=[
+                OrderItem(
+                    external_id=item.external_id,
+                    sku=item.sku,
+                    name=item.name,
+                    variant=item.variant,
+                    quantity=item.quantity,
+                    unit_price=item.unit_price,
+                    total=item.total,
+                )
+                for item in record.items
+            ],
+            currency=record.currency,
+            subtotal=record.subtotal,
+            shipping_total=record.shipping_total,
+            discount_total=record.discount_total,
+            grand_total=record.grand_total,
+            documents=[
+                OrderDocument(
+                    document_type=DocumentType(document.document_type),
+                    external_id=document.external_id,
+                    file_name=document.file_name,
+                    download_url=document.download_url,
+                )
+                for document in record.documents
+            ],
+            notes=record.notes,
+        )

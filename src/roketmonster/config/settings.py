@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Mapping
 
 from dotenv import load_dotenv
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env", override=False)
@@ -33,7 +32,7 @@ class AppSettings:
     log_level: str = "INFO"
 
     @classmethod
-    def from_mapping(cls, source: Mapping[str, str]) -> "AppSettings":
+    def from_mapping(cls, source: Mapping[str, str]) -> AppSettings:
         environment = _value(
             source, "ROKETMONSTER_ENVIRONMENT", "development"
         ).lower()
