@@ -22,6 +22,7 @@ from roketmonster.bootstrap import ApplicationServices
 from roketmonster.presentation.desktop.pages.email_page import EmailPage
 from roketmonster.presentation.desktop.pages.gmail_page import GmailPage
 from roketmonster.presentation.desktop.pages.import_page import ImportPage
+from roketmonster.presentation.desktop.pages.jumpseller_page import JumpsellerPage
 from roketmonster.presentation.desktop.pages.manual_page import ManualPage
 from roketmonster.presentation.desktop.pages.mercadolibre_page import MercadoLibrePage
 from roketmonster.presentation.desktop.pages.orders_page import OrdersPage
@@ -78,6 +79,7 @@ class MainWindow(QMainWindow):
         self.mercadolibre_page = MercadoLibrePage(services.mercadolibre_sync)
         self.shopify_page = ShopifyPage(services.shopify_sync)
         self.tiendanube_page = TiendanubePage(services.tiendanube_sync)
+        self.jumpseller_page = JumpsellerPage(services.jumpseller_sync)
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.import_page)
         self.stack.addWidget(self.manual_page)
@@ -89,6 +91,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.mercadolibre_page)
         self.stack.addWidget(self.shopify_page)
         self.stack.addWidget(self.tiendanube_page)
+        self.stack.addWidget(self.jumpseller_page)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
@@ -104,6 +107,7 @@ class MainWindow(QMainWindow):
             "Mercado Libre",
             "Shopify",
             "Tiendanube",
+            "Jumpseller",
         )
         for index, label_text in enumerate(labels):
             button = QPushButton(label_text)
@@ -133,6 +137,7 @@ class MainWindow(QMainWindow):
         self.mercadolibre_page.imported.connect(self._order_saved)
         self.shopify_page.imported.connect(self._order_saved)
         self.tiendanube_page.imported.connect(self._order_saved)
+        self.jumpseller_page.imported.connect(self._order_saved)
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -162,6 +167,7 @@ class MainWindow(QMainWindow):
             or self.mercadolibre_page.has_active_operations
             or self.shopify_page.has_active_operations
             or self.tiendanube_page.has_active_operations
+            or self.jumpseller_page.has_active_operations
         ):
             QMessageBox.warning(
                 self,

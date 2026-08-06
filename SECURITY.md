@@ -24,6 +24,9 @@
 - Proteger OAuth Tiendanube con `state` impredecible y Redirect URL HTTPS exacta.
 - Enviar el token Tiendanube solo en `Authorization: Bearer`, nunca como parámetro.
 - Solicitar `read_orders`; no pedir `read_customers` ni permisos de escritura para este flujo.
+- Proteger OAuth Jumpseller con `state`, Redirect URL HTTPS exacta y tokens fuera de archivos.
+- Solicitar solo `read_orders` y `read_store`; no usar Login Key ni Auth Token de acceso total.
+- Renovar access tokens Jumpseller bajo bloqueo para impedir carreras entre refresh tokens.
 
 ## Configuración local
 

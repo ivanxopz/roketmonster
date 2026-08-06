@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 13 incorpora configuración segura, modelo universal, persistencia
+La Iteración 14 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -41,6 +41,8 @@ facturas fiscales disponibles. Shopify utiliza Admin GraphQL `2026-07`, cursor,
 permiso mínimo `read_orders` y tolerancia explícita a datos protegidos ausentes.
 Tiendanube agrega OAuth con `state`, API REST `v1`, paginación acotada e importación
 idempotente sin solicitar permisos de escritura ni acceso ampliado a clientes.
+Jumpseller suma OAuth con access y refresh token, identidad estable de tienda,
+API `v1` y lotes idempotentes de 50 pedidos sin permisos de escritura.
 
 ## Ejecutar la aplicación
 
@@ -80,6 +82,9 @@ La creación de la app personalizada, permisos y límites se explican en
 
 El registro de la aplicación, autorización y límites se explican en
 [conexión Tiendanube](docs/tiendanube.md).
+
+El registro de aplicación, renovación de tokens y límites se explican en
+[conexión Jumpseller](docs/jumpseller.md).
 
 ## Importación tabular
 

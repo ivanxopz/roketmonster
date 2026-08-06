@@ -39,6 +39,7 @@ from roketmonster.modules.printing.infrastructure.qt_printer import QtPrinterGat
 from roketmonster.modules.printing.infrastructure.sqlite_repository import (
     SqlitePrintJobRepository,
 )
+from roketmonster.modules.sales_channels.application.jumpseller_sync import JumpsellerSyncService
 from roketmonster.modules.sales_channels.application.mercadolibre_sync import (
     MercadoLibreSyncService,
 )
@@ -47,6 +48,7 @@ from roketmonster.modules.sales_channels.application.tiendanube_sync import Tien
 from roketmonster.modules.sales_channels.application.woocommerce_sync import (
     WooCommerceSyncService,
 )
+from roketmonster.modules.sales_channels.infrastructure.jumpseller import JumpsellerAdapter
 from roketmonster.modules.sales_channels.infrastructure.mercadolibre import (
     MercadoLibreAdapter,
 )
@@ -70,6 +72,7 @@ class ApplicationServices:
     mercadolibre_sync: MercadoLibreSyncService
     shopify_sync: ShopifySyncService
     tiendanube_sync: TiendanubeSyncService
+    jumpseller_sync: JumpsellerSyncService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -145,6 +148,10 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         ),
         tiendanube_sync=TiendanubeSyncService(
             TiendanubeAdapter(KeyringCredentialStore()),
+            repository,
+        ),
+        jumpseller_sync=JumpsellerSyncService(
+            JumpsellerAdapter(KeyringCredentialStore()),
             repository,
         ),
     )
