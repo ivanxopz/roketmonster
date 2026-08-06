@@ -16,6 +16,7 @@ from roketmonster.modules.imports.application.services import (
     OrderImportService,
 )
 from roketmonster.modules.imports.infrastructure.tabular_reader import SecureTabularReader
+from roketmonster.modules.orders.application.services import OrderManagementService
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
 
 
@@ -25,6 +26,7 @@ class ApplicationServices:
     orders: SqliteOrderRepository
     imports: OrderImportService
     manual_orders: ManualOrderService
+    order_management: OrderManagementService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -60,4 +62,5 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         orders=repository,
         imports=OrderImportService(SecureTabularReader(), repository),
         manual_orders=ManualOrderService(repository),
+        order_management=OrderManagementService(repository),
     )

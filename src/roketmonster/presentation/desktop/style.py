@@ -1,6 +1,6 @@
 APP_STYLE = """
 * { font-family: "Segoe UI"; }
-QMainWindow, QWidget#appRoot { background: #f5f6fb; color: #1d2433; }
+QMainWindow, QDialog, QWidget#appRoot { background: #f5f6fb; color: #1d2433; }
 QFrame#sidebar { background: #171a2b; border: none; }
 QLabel#brand { color: white; font-size: 22px; font-weight: 800; }
 QLabel#brandCaption { color: #9da5c2; font-size: 11px; }
@@ -43,6 +43,14 @@ QHeaderView::section {
     background: #f0f1f7; color: #535b70; border: none; border-bottom: 1px solid #dfe2ec;
     padding: 8px; font-size: 11px; font-weight: 700;
 }
+QTabWidget::pane {
+    background: white; border: 1px solid #dfe2ec; border-radius: 8px;
+}
+QTabBar::tab {
+    background: #eceef5; color: #596176; padding: 8px 16px;
+    border: 1px solid #dfe2ec; border-bottom: none;
+}
+QTabBar::tab:selected { background: white; color: #4d3bd0; font-weight: 700; }
 QLabel#success { color: #087f5b; background: #e8f8f1; border-radius: 6px; padding: 8px; }
 QLabel#warning { color: #9a6700; background: #fff5d6; border-radius: 6px; padding: 8px; }
 QLabel#error { color: #b42318; background: #ffebe9; border-radius: 6px; padding: 8px; }

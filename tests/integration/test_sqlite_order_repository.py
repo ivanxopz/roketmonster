@@ -3,6 +3,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
+from roketmonster.modules.orders.application.services import (
+    OrderChangeConfirmationRequired,
+    OrderManagementService,
+    OrderReference,
+)
 from roketmonster.modules.orders.domain.models import (
     Customer,
     DocumentType,
@@ -52,6 +57,7 @@ class SqliteOrderRepositoryTests(unittest.TestCase):
         self.engine = create_database_engine("sqlite:///:memory:")
         Base.metadata.create_all(self.engine)
         self.repository = SqliteOrderRepository(create_session_factory(self.engine))
+        self.management = OrderManagementService(self.repository)
 
     def tearDown(self):
         self.engine.dispose()
@@ -118,6 +124,79 @@ class SqliteOrderRepositoryTests(unittest.TestCase):
     def test_list_validates_pagination(self):
         with self.assertRaises(ValueError):
             self.repository.list(limit=0)
+
+    def test_searches_customer_product_and_filters_status(self):
+        first = order_fixture(status=OrderStatus.CONFIRMED)
+        second = order_fixture(status=OrderStatus.PREPARING).model_copy(
+            update={
+                "source_order_id": "ORDER-200",
+                "customer": Customer(name="Ana Pérez", email="ana@example.com"),
+                "items": [
+                    OrderItem(
+                        sku="TAZA-11",
+                        name="Taza sublimada",
+                        quantity=1,
+                        unit_price=Decimal("6500"),
+                        total=Decimal("6500"),
+                    )
+                ],
+                "subtotal": Decimal("6500"),
+                "grand_total": Decimal("6500"),
+            }
+        )
+        self.repository.save_many([first, second])
+
+        by_customer = self.repository.search(query="Ana Pérez")
+        by_sku = self.repository.search(query="TAZA-11")
+        literal_wildcard = self.repository.search(query="%")
+        preparing = self.repository.search(status=OrderStatus.PREPARING)
+        metrics = self.repository.count_by_status()
+
+        self.assertEqual([order.source_order_id for order in by_customer], ["ORDER-200"])
+        self.assertEqual([order.source_order_id for order in by_sku], ["ORDER-200"])
+        self.assertEqual(literal_wildcard, [])
+        self.assertEqual([order.source_order_id for order in preparing], ["ORDER-200"])
+        self.assertEqual(metrics[OrderStatus.CONFIRMED], 1)
+        self.assertEqual(metrics[OrderStatus.PREPARING], 1)
+
+    def test_management_requires_confirmation_and_audits_details(self):
+        self.repository.save(order_fixture())
+        reference = OrderReference("shopify", "ORDER-100", "STORE-1")
+
+        with self.assertRaises(OrderChangeConfirmationRequired):
+            self.management.update_details(
+                reference,
+                customer_name="Cliente actualizado",
+                customer_email="nuevo@example.com",
+                customer_phone="+56912345678",
+                notes="Entregar por la tarde.",
+            )
+
+        self.management.update_details(
+            reference,
+            customer_name="Cliente actualizado",
+            customer_email="nuevo@example.com",
+            customer_phone="+56912345678",
+            notes="Entregar por la tarde.",
+            confirmed=True,
+        )
+        stored = self.management.get(reference)
+        history = self.management.history(reference)
+
+        self.assertEqual(stored.customer.name, "Cliente actualizado")
+        self.assertEqual(stored.notes, "Entregar por la tarde.")
+        self.assertEqual(history[-1].event_type, "details_updated")
+
+    def test_management_changes_status_with_traceability(self):
+        self.repository.save(order_fixture())
+        reference = OrderReference("shopify", "ORDER-100", "STORE-1")
+
+        with self.assertRaises(OrderChangeConfirmationRequired):
+            self.management.change_status(reference, OrderStatus.READY)
+        self.management.change_status(reference, OrderStatus.READY, confirmed=True)
+
+        self.assertEqual(self.management.get(reference).status, OrderStatus.READY)
+        self.assertEqual(self.management.history(reference)[-1].new_status, OrderStatus.READY)
 
 
 if __name__ == "__main__":

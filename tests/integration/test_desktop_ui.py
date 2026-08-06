@@ -10,8 +10,10 @@ from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from roketmonster.bootstrap import build_services  # noqa: E402
 from roketmonster.config import AppSettings  # noqa: E402
+from roketmonster.modules.orders.domain.models import OrderStatus  # noqa: E402
 from roketmonster.presentation.desktop.app import create_application  # noqa: E402
 from roketmonster.presentation.desktop.main_window import MainWindow  # noqa: E402
+from roketmonster.presentation.desktop.order_detail import OrderDetailDialog  # noqa: E402
 
 
 class DesktopUiTests(unittest.TestCase):
@@ -76,6 +78,46 @@ class DesktopUiTests(unittest.TestCase):
 
         self.assertEqual(self.window.orders_page.table.rowCount(), 1)
         self.assertEqual(self.window.orders_page.table.item(0, 0).text(), "MANUAL-1")
+
+    def test_filters_metrics_and_detail_status_history(self):
+        page = self.window.manual_page
+        page.order_id.setText("TRACK-1")
+        page.customer_name.setText("Camila")
+        page.product_name.setText("Agenda")
+        page.unit_price.setValue(5000)
+        with patch.object(
+            QMessageBox,
+            "question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            page.save_order()
+
+        orders_page = self.window.orders_page
+        self.assertEqual(orders_page._metric_labels[None].text(), "1")
+        orders_page.search_input.setText("no-existe")
+        orders_page.refresh()
+        self.assertEqual(orders_page.table.rowCount(), 0)
+        orders_page.clear_filters()
+        orders_page.table.selectRow(0)
+        reference = orders_page.selected_reference()
+        self.assertIsNotNone(reference)
+
+        dialog = OrderDetailDialog(self.services.order_management, reference)
+        dialog.status_combo.setCurrentIndex(dialog.status_combo.findData(OrderStatus.PREPARING))
+        with patch.object(
+            QMessageBox,
+            "question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ), patch.object(QMessageBox, "critical") as critical:
+            dialog.change_status()
+
+        critical.assert_not_called()
+        self.assertEqual(dialog.history_table.rowCount(), 2)
+        self.assertEqual(
+            self.services.order_management.get(reference).status,
+            OrderStatus.PREPARING,
+        )
+        dialog.close()
 
 
 if __name__ == "__main__":

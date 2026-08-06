@@ -55,7 +55,7 @@ class MainWindow(QMainWindow):
         sidebar_layout.addSpacing(24)
 
         self.stack = QStackedWidget()
-        self.orders_page = OrdersPage(services.orders)
+        self.orders_page = OrdersPage(services.order_management)
         self.import_page = ImportPage(services.imports)
         self.manual_page = ManualPage(services.manual_orders)
         self.stack.addWidget(self.orders_page)

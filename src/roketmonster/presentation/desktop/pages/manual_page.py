@@ -32,7 +32,7 @@ from roketmonster.modules.orders.domain.models import (
     OrderStatus,
     SalesOrder,
 )
-from roketmonster.presentation.desktop.pages.orders_page import STATUS_NAMES
+from roketmonster.presentation.desktop.labels import STATUS_NAMES
 
 
 class ManualPage(QWidget):

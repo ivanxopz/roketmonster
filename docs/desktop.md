@@ -2,7 +2,7 @@
 
 ## Pantallas
 
-- **Pedidos:** listado común con fecha, cliente, estado, unidades, total y origen.
+- **Pedidos:** indicadores, filtros y listado común con acceso a la ficha detallada.
 - **Importar archivo:** selección, vista previa, mapeo, validación y confirmación.
 - **Registro manual:** captura mínima de pedido, cliente y producto.
 

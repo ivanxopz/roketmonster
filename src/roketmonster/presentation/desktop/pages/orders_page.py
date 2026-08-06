@@ -1,13 +1,15 @@
-"""Listado operativo de pedidos."""
+"""Panel operativo con indicadores, búsqueda y acceso a la ficha."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -15,88 +17,138 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from roketmonster.modules.orders.application.repositories import OrderRepository
+from roketmonster.modules.orders.application.services import (
+    OrderManagementService,
+    OrderReference,
+)
 from roketmonster.modules.orders.domain.models import OrderStatus
+from roketmonster.presentation.desktop.labels import STATUS_NAMES
+from roketmonster.presentation.desktop.order_detail import OrderDetailDialog
 
-STATUS_NAMES = {
-    OrderStatus.DRAFT: "Borrador",
-    OrderStatus.PENDING_REVIEW: "Pendiente",
-    OrderStatus.CONFIRMED: "Confirmado",
-    OrderStatus.PREPARING: "Preparando",
-    OrderStatus.READY: "Listo",
-    OrderStatus.SHIPPED: "Enviado",
-    OrderStatus.DELIVERED: "Entregado",
-    OrderStatus.CANCELLED: "Cancelado",
-}
+METRICS = (
+    ("Total", None),
+    ("Pendientes", OrderStatus.PENDING_REVIEW),
+    ("Preparando", OrderStatus.PREPARING),
+    ("Listos", OrderStatus.READY),
+    ("Enviados", OrderStatus.SHIPPED),
+)
 
 
 class OrdersPage(QWidget):
-    def __init__(self, repository: OrderRepository):
+    def __init__(self, service: OrderManagementService):
         super().__init__()
-        self._repository = repository
+        self._service = service
+        self._metric_labels: dict[OrderStatus | None, QLabel] = {}
         self._build_ui()
         self.refresh()
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(16)
+        layout.setSpacing(14)
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
         title = QLabel("Pedidos")
         title.setObjectName("pageTitle")
-        subtitle = QLabel("Una vista común para todos tus canales de venta.")
+        subtitle = QLabel("Busca, prioriza y actualiza el avance desde una vista común.")
         subtitle.setObjectName("pageSubtitle")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         header.addLayout(titles)
         header.addStretch()
-        refresh_button = QPushButton("Actualizar")
-        refresh_button.setObjectName("secondaryButton")
-        refresh_button.clicked.connect(self.refresh)
-        header.addWidget(refresh_button)
+        self.detail_button = QPushButton("Ver detalle")
+        self.detail_button.setObjectName("primaryButton")
+        self.detail_button.setEnabled(False)
+        self.detail_button.clicked.connect(self.open_selected)
+        header.addWidget(self.detail_button)
         layout.addLayout(header)
 
-        metric_card = QFrame()
-        metric_card.setObjectName("card")
-        metric_card.setMaximumHeight(90)
-        metric_layout = QVBoxLayout(metric_card)
-        metric_layout.setContentsMargins(18, 13, 18, 13)
-        metric_caption = QLabel("PEDIDOS REGISTRADOS")
-        metric_caption.setObjectName("pageSubtitle")
-        self.total_label = QLabel("0")
-        self.total_label.setObjectName("metric")
-        metric_layout.addWidget(metric_caption)
-        metric_layout.addWidget(self.total_label)
-        layout.addWidget(metric_card)
+        metrics_layout = QHBoxLayout()
+        metrics_layout.setSpacing(10)
+        for caption, status in METRICS:
+            card = QFrame()
+            card.setObjectName("card")
+            card.setMaximumHeight(82)
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(14, 10, 14, 10)
+            caption_label = QLabel(caption.upper())
+            caption_label.setObjectName("pageSubtitle")
+            value_label = QLabel("0")
+            value_label.setObjectName("metric")
+            card_layout.addWidget(caption_label)
+            card_layout.addWidget(value_label)
+            metrics_layout.addWidget(card, 1)
+            self._metric_labels[status] = value_label
+        layout.addLayout(metrics_layout)
+
+        filters = QFrame()
+        filters.setObjectName("card")
+        filter_layout = QHBoxLayout(filters)
+        filter_layout.setContentsMargins(14, 12, 14, 12)
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText(
+            "Buscar por pedido, cliente, correo, teléfono, producto o SKU"
+        )
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.returnPressed.connect(self.refresh)
+        self.status_filter = QComboBox()
+        self.status_filter.addItem("Todos los estados", None)
+        for status, display_name in STATUS_NAMES.items():
+            self.status_filter.addItem(display_name, status)
+        self.status_filter.currentIndexChanged.connect(self.refresh)
+        search_button = QPushButton("Buscar")
+        search_button.setObjectName("secondaryButton")
+        search_button.clicked.connect(self.refresh)
+        clear_button = QPushButton("Limpiar")
+        clear_button.setObjectName("secondaryButton")
+        clear_button.clicked.connect(self.clear_filters)
+        filter_layout.addWidget(self.search_input, 1)
+        filter_layout.addWidget(self.status_filter)
+        filter_layout.addWidget(search_button)
+        filter_layout.addWidget(clear_button)
+        layout.addWidget(filters)
 
         self.table = QTableWidget(0, 7)
         self.table.setHorizontalHeaderLabels(
-            ["Pedido", "Fecha", "Cliente", "Estado", "Productos", "Total", "Origen"]
+            ["Pedido", "Fecha", "Cliente", "Estado", "Unidades", "Total", "Origen"]
         )
         self.table.setAlternatingRowColors(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.verticalHeader().setVisible(False)
+        self.table.itemSelectionChanged.connect(self._selection_changed)
+        self.table.cellDoubleClicked.connect(lambda _row, _column: self.open_selected())
         header_view = self.table.horizontalHeader()
         header_view.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header_view.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self.table, 1)
 
-        self.empty_label = QLabel(
-            "Aún no hay pedidos. Importa un archivo o registra uno manualmente."
-        )
+        self.empty_label = QLabel("No hay pedidos que coincidan con los filtros.")
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_label.setObjectName("pageSubtitle")
         layout.addWidget(self.empty_label)
 
     def refresh(self) -> None:
-        orders = self._repository.list(limit=1000)
+        raw_status = self.status_filter.currentData()
+        status = OrderStatus(raw_status) if raw_status else None
+        orders = self._service.search(
+            query=self.search_input.text(),
+            status=status,
+            limit=1000,
+        )
+        metrics = self._service.metrics()
+        self._metric_labels[None].setText(str(metrics.total))
+        for metric_status, label in self._metric_labels.items():
+            if metric_status is not None:
+                label.setText(str(metrics.by_status.get(metric_status, 0)))
+
+        self.table.clearContents()
         self.table.setRowCount(len(orders))
-        self.total_label.setText(str(len(orders)))
         self.empty_label.setVisible(not orders)
         self.table.setVisible(bool(orders))
+        self.detail_button.setEnabled(False)
         for row_index, order in enumerate(orders):
             values = (
                 order.source_order_id,
@@ -107,5 +159,37 @@ class OrdersPage(QWidget):
                 f"{order.currency} {order.grand_total:,.0f}".replace(",", "."),
                 order.source,
             )
+            reference = [order.source, order.source_order_id, order.store_id]
             for column_index, value in enumerate(values):
-                self.table.setItem(row_index, column_index, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                if column_index == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, reference)
+                self.table.setItem(row_index, column_index, item)
+
+    def clear_filters(self) -> None:
+        self.search_input.clear()
+        self.status_filter.blockSignals(True)
+        self.status_filter.setCurrentIndex(0)
+        self.status_filter.blockSignals(False)
+        self.refresh()
+
+    def selected_reference(self) -> OrderReference | None:
+        row = self.table.currentRow()
+        if row < 0:
+            return None
+        item = self.table.item(row, 0)
+        if item is None:
+            return None
+        source, source_order_id, store_id = item.data(Qt.ItemDataRole.UserRole)
+        return OrderReference(source, source_order_id, store_id)
+
+    def _selection_changed(self) -> None:
+        self.detail_button.setEnabled(self.selected_reference() is not None)
+
+    def open_selected(self) -> None:
+        reference = self.selected_reference()
+        if reference is None:
+            return
+        dialog = OrderDetailDialog(self._service, reference, self)
+        dialog.changed.connect(self.refresh)
+        dialog.exec()

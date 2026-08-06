@@ -34,6 +34,21 @@ class OrderRepository(ABC):
         """Lista pedidos en orden descendente de fecha."""
 
     @abstractmethod
+    def search(
+        self,
+        *,
+        query: str = "",
+        status: OrderStatus | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> builtins.list[SalesOrder]:
+        """Busca pedidos por identidad, cliente o producto y filtra su estado."""
+
+    @abstractmethod
+    def count_by_status(self) -> dict[OrderStatus, int]:
+        """Cuenta pedidos por estado para indicadores operativos."""
+
+    @abstractmethod
     def update_status(
         self,
         *,

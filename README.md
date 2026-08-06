@@ -30,10 +30,9 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 4 incorpora configuración segura, modelo universal, persistencia
-SQLite, migraciones, trazabilidad e interfaz de escritorio para importar CSV/XLSX,
-registrar pedidos manualmente y consultar el listado. Todavía no incluye conectores
-reales con tiendas o correo.
+La Iteración 5 incorpora configuración segura, modelo universal, persistencia
+SQLite, migraciones, interfaz de escritorio, búsqueda, indicadores, ficha editable
+y trazabilidad de estados. Todavía no incluye conectores reales con tiendas o correo.
 
 ## Ejecutar la aplicación
 
@@ -46,6 +45,9 @@ roketmonster
 
 Al iniciar, la aplicación crea la carpeta local de datos y aplica las migraciones
 pendientes. Consulta la [guía de escritorio](docs/desktop.md).
+
+La operación diaria y sus confirmaciones se describen en
+[gestión de pedidos](docs/order-management.md).
 
 ## Importación tabular
 

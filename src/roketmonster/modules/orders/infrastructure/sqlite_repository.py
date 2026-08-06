@@ -5,7 +5,7 @@ from __future__ import annotations
 import builtins
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from roketmonster.modules.orders.application.repositories import OrderRepository
@@ -79,6 +79,7 @@ class SqliteOrderRepository(OrderRepository):
             )
         else:
             previous_status = record.status
+            details_changed = self._details_changed(record, order)
             self._update_customer(record.customer, order.customer)
             self._update_order(record, order)
             if previous_status != order.status.value:
@@ -89,6 +90,14 @@ class SqliteOrderRepository(OrderRepository):
                         previous_status=previous_status,
                         new_status=order.status.value,
                         message="Estado actualizado durante sincronización.",
+                    )
+                )
+            if details_changed:
+                record.events.append(
+                    OrderEventRecord(
+                        event_type="details_updated",
+                        occurred_at=datetime.now(UTC),
+                        message="Datos del pedido actualizados.",
                     )
                 )
 
@@ -111,13 +120,44 @@ class SqliteOrderRepository(OrderRepository):
             return self._to_domain(record) if record else None
 
     def list(self, *, limit: int = 100, offset: int = 0) -> list[SalesOrder]:
+        return self.search(limit=limit, offset=offset)
+
+    def search(
+        self,
+        *,
+        query: str = "",
+        status: OrderStatus | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> builtins.list[SalesOrder]:
         if limit < 1 or limit > 1000 or offset < 0:
             raise ValueError("limit debe estar entre 1 y 1000 y offset no puede ser negativo.")
 
         with self._session_factory() as session:
+            statement = select(OrderRecord)
+            normalized_query = query.strip()
+            if normalized_query:
+                escaped = self._escape_like(normalized_query)
+                pattern = f"%{escaped}%"
+                statement = (
+                    statement.join(OrderRecord.customer)
+                    .outerjoin(OrderRecord.items)
+                    .where(
+                        or_(
+                            OrderRecord.source_order_id.ilike(pattern, escape="\\"),
+                            CustomerRecord.name.ilike(pattern, escape="\\"),
+                            CustomerRecord.email.ilike(pattern, escape="\\"),
+                            CustomerRecord.phone.ilike(pattern, escape="\\"),
+                            OrderItemRecord.name.ilike(pattern, escape="\\"),
+                            OrderItemRecord.sku.ilike(pattern, escape="\\"),
+                        )
+                    )
+                    .distinct()
+                )
+            if status is not None:
+                statement = statement.where(OrderRecord.status == status.value)
             statement = (
-                select(OrderRecord)
-                .options(
+                statement.options(
                     selectinload(OrderRecord.customer),
                     selectinload(OrderRecord.items),
                     selectinload(OrderRecord.documents),
@@ -127,6 +167,16 @@ class SqliteOrderRepository(OrderRepository):
                 .offset(offset)
             )
             return [self._to_domain(record) for record in session.scalars(statement)]
+
+    def count_by_status(self) -> dict[OrderStatus, int]:
+        counts = {status: 0 for status in OrderStatus}
+        with self._session_factory() as session:
+            statement = select(OrderRecord.status, func.count(OrderRecord.id)).group_by(
+                OrderRecord.status
+            )
+            for status, count in session.execute(statement):
+                counts[OrderStatus(status)] = count
+        return counts
 
     def update_status(
         self,
@@ -263,6 +313,51 @@ class SqliteOrderRepository(OrderRepository):
         record.discount_total = order.discount_total
         record.grand_total = order.grand_total
         record.notes = order.notes
+
+    @staticmethod
+    def _details_changed(record: OrderRecord, order: SalesOrder) -> bool:
+        existing_items = [
+            (
+                item.external_id,
+                item.sku,
+                item.name,
+                item.variant,
+                item.quantity,
+                item.unit_price,
+                item.total,
+            )
+            for item in record.items
+        ]
+        incoming_items = [
+            (
+                item.external_id,
+                item.sku,
+                item.name,
+                item.variant,
+                item.quantity,
+                item.unit_price,
+                item.total,
+            )
+            for item in order.items
+        ]
+        return (
+            record.customer.name != order.customer.name
+            or record.customer.email != (
+                order.customer.email.lower() if order.customer.email else None
+            )
+            or record.customer.phone != order.customer.phone
+            or record.currency != order.currency
+            or record.subtotal != order.subtotal
+            or record.shipping_total != order.shipping_total
+            or record.discount_total != order.discount_total
+            or record.grand_total != order.grand_total
+            or record.notes != order.notes
+            or existing_items != incoming_items
+        )
+
+    @staticmethod
+    def _escape_like(value: str) -> str:
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     @staticmethod
     def _item_record(item: OrderItem) -> OrderItemRecord:
