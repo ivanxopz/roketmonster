@@ -1,0 +1,95 @@
+"""Contratos para archivos EML, almacenamiento e integraciones OAuth futuras."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from roketmonster.modules.email_ingestion.domain.models import EmailIngestion
+from roketmonster.modules.orders.application.services import OrderReference
+from roketmonster.modules.orders.domain.models import DocumentType
+
+
+@dataclass(frozen=True)
+class ParsedAttachment:
+    file_name: str
+    content_type: str
+    content: bytes
+
+
+@dataclass(frozen=True)
+class ParsedEmail:
+    fingerprint: str
+    message_id: str | None
+    subject: str
+    sender: str
+    received_at: datetime
+    body_text: str
+    attachments: tuple[ParsedAttachment, ...]
+
+
+@dataclass(frozen=True)
+class StoredDocument:
+    path: Path
+    created: bool
+
+
+class EmailReader(ABC):
+    @abstractmethod
+    def read(self, path: Path) -> ParsedEmail:
+        """Analiza un archivo local sin ejecutar contenido activo."""
+
+
+class DocumentStorage(ABC):
+    @abstractmethod
+    def store(
+        self,
+        reference: OrderReference,
+        attachment: ParsedAttachment,
+        digest: str,
+        document_type: DocumentType,
+    ) -> StoredDocument:
+        """Guarda un documento validado dentro del almacenamiento administrado."""
+
+
+class EmailIngestionRepository(ABC):
+    @abstractmethod
+    def exists(self, fingerprint: str) -> bool:
+        """Indica si el correo ya fue confirmado anteriormente."""
+
+    @abstractmethod
+    def create(self, ingestion: EmailIngestion) -> int:
+        """Registra una importación confirmada."""
+
+    @abstractmethod
+    def list(self, *, limit: int = 100) -> list[EmailIngestion]:
+        """Lista importaciones recientes."""
+
+
+@dataclass(frozen=True)
+class MailboxBatch:
+    messages: tuple[bytes, ...]
+    next_cursor: str | None
+
+
+class OAuthMailboxConnector(ABC):
+    """Puerto común para futuros adaptadores Gmail y Outlook."""
+
+    @abstractmethod
+    def authorization_url(self, *, state: str, redirect_uri: str) -> str:
+        """Construye la URL OAuth del proveedor sin exponer credenciales."""
+
+    @abstractmethod
+    def complete_authorization(self, *, code: str, redirect_uri: str) -> None:
+        """Intercambia el código usando almacenamiento seguro del adaptador."""
+
+    @abstractmethod
+    def fetch_sales_messages(
+        self,
+        *,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> MailboxBatch:
+        """Descarga mensajes candidatos de manera incremental."""

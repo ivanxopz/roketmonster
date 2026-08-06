@@ -50,6 +50,7 @@ class OrderDocument(BaseModel):
     external_id: str | None = None
     file_name: str | None = None
     download_url: str | None = None
+    file_path: str | None = Field(default=None, max_length=1000)
 
 
 class OrderEvent(BaseModel):

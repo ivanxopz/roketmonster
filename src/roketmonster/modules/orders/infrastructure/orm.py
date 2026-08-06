@@ -109,6 +109,7 @@ class OrderDocumentRecord(Base):
     external_id: Mapped[str | None] = mapped_column(String(160))
     file_name: Mapped[str | None] = mapped_column(String(500))
     download_url: Mapped[str | None] = mapped_column(Text)
+    file_path: Mapped[str | None] = mapped_column(Text)
 
     order: Mapped[OrderRecord] = relationship(back_populates="documents")
 

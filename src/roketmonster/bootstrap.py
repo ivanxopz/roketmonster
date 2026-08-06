@@ -11,6 +11,14 @@ from sqlalchemy import Engine
 
 from roketmonster.config.settings import PROJECT_ROOT, AppSettings, get_settings
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
+from roketmonster.modules.email_ingestion.application.services import EmailIngestionService
+from roketmonster.modules.email_ingestion.infrastructure.document_storage import (
+    LocalDocumentStorage,
+)
+from roketmonster.modules.email_ingestion.infrastructure.eml_reader import EmlReader
+from roketmonster.modules.email_ingestion.infrastructure.sqlite_repository import (
+    SqliteEmailIngestionRepository,
+)
 from roketmonster.modules.imports.application.services import (
     ManualOrderService,
     OrderImportService,
@@ -34,6 +42,7 @@ class ApplicationServices:
     manual_orders: ManualOrderService
     order_management: OrderManagementService
     printing: PrintingService
+    email_ingestion: EmailIngestionService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -78,5 +87,12 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
             jobs=SqlitePrintJobRepository(session_factory),
             printers=QtPrinterGateway(),
             preview_directory=PROJECT_ROOT / "data" / "previews",
+        ),
+        email_ingestion=EmailIngestionService(
+            reader=EmlReader(),
+            ingestions=SqliteEmailIngestionRepository(session_factory),
+            documents=LocalDocumentStorage(PROJECT_ROOT / "data" / "documents"),
+            orders=order_management,
+            order_repository=repository,
         ),
     )

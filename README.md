@@ -30,10 +30,10 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 6 incorpora configuración segura, modelo universal, persistencia
-SQLite, interfaz de escritorio, trazabilidad y un módulo de impresión con vista
-previa, exportación PDF, impresoras instaladas e historial. Todavía no incluye
-conectores reales con tiendas o correo.
+La Iteración 7 incorpora configuración segura, modelo universal, persistencia
+SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
+importación local de correos `.eml`. Todavía no conecta cuentas de correo ni
+tiendas reales.
 
 ## Ejecutar la aplicación
 
@@ -52,6 +52,9 @@ La operación diaria y sus confirmaciones se describen en
 
 El flujo de documentos y sus límites se detallan en
 [impresión y PDF](docs/printing.md).
+
+La detección de pedidos, productos y PDF desde correo se explica en
+[importación de correos](docs/email-ingestion.md).
 
 ## Importación tabular
 

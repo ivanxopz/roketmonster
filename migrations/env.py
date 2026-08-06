@@ -5,7 +5,11 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from roketmonster.modules.email_ingestion.infrastructure.orm import (  # noqa: F401
+    EmailIngestionRecord,
+)
 from roketmonster.modules.orders.infrastructure.orm import Base
+from roketmonster.modules.printing.infrastructure.orm import PrintJobRecord  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

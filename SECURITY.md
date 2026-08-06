@@ -8,6 +8,8 @@
 - No registrar datos personales, tokens ni documentos completos en logs.
 - Confirmar asociaciones dudosas e impresiones antes de ejecutarlas.
 - Mantener cada conector aislado mediante contratos y límites de tiempo.
+- No ejecutar HTML ni cargar recursos remotos de correos importados.
+- Guardar solo documentos confirmados y una bitácora mínima; no conservar el EML.
 
 ## Configuración local
 

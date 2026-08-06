@@ -340,6 +340,26 @@ class SqliteOrderRepository(OrderRepository):
             )
             for item in order.items
         ]
+        existing_documents = [
+            (
+                document.document_type,
+                document.external_id,
+                document.file_name,
+                document.download_url,
+                document.file_path,
+            )
+            for document in record.documents
+        ]
+        incoming_documents = [
+            (
+                document.document_type.value,
+                document.external_id,
+                document.file_name,
+                document.download_url,
+                document.file_path,
+            )
+            for document in order.documents
+        ]
         return (
             record.customer.name != order.customer.name
             or record.customer.email != (
@@ -353,6 +373,7 @@ class SqliteOrderRepository(OrderRepository):
             or record.grand_total != order.grand_total
             or record.notes != order.notes
             or existing_items != incoming_items
+            or existing_documents != incoming_documents
         )
 
     @staticmethod
@@ -404,6 +425,7 @@ class SqliteOrderRepository(OrderRepository):
                     external_id=document.external_id,
                     file_name=document.file_name,
                     download_url=document.download_url,
+                    file_path=document.file_path,
                 )
                 for document in record.documents
             ],
