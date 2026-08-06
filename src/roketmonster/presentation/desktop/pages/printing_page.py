@@ -107,7 +107,9 @@ class PrintingPage(QWidget):
         action_row = QHBoxLayout()
         self.printer_combo = QComboBox()
         self.printer_combo.setMinimumWidth(220)
-        reload_printers = QPushButton("Actualizar impresoras")
+        self.printer_combo.setPlaceholderText("Sin detectar")
+        self.printer_combo.setEnabled(False)
+        reload_printers = QPushButton("Detectar impresoras locales")
         reload_printers.setObjectName("secondaryButton")
         reload_printers.clicked.connect(self.refresh_printers)
         self.copies = QSpinBox()
@@ -120,7 +122,7 @@ class PrintingPage(QWidget):
         self.print_button.setObjectName("primaryButton")
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_pdf)
-        action_row.addWidget(QLabel("Impresora"))
+        action_row.addWidget(QLabel("Impresora de este equipo"))
         action_row.addWidget(self.printer_combo, 1)
         action_row.addWidget(reload_printers)
         action_row.addWidget(QLabel("Copias"))
@@ -129,6 +131,13 @@ class PrintingPage(QWidget):
         action_row.addWidget(self.export_button)
         action_row.addWidget(self.print_button)
         controls_layout.addLayout(action_row)
+        printer_note = QLabel(
+            "Los nombres se consultan desde Windows solo al presionar Detectar; "
+            "no vienen incluidos en ROKETMONSTER ni se envían a internet."
+        )
+        printer_note.setObjectName("pageSubtitle")
+        printer_note.setWordWrap(True)
+        controls_layout.addWidget(printer_note)
         self.result_label = QLabel("Selecciona un pedido y genera una vista previa.")
         self.result_label.setWordWrap(True)
         self.result_label.setObjectName("warning")
@@ -190,19 +199,29 @@ class PrintingPage(QWidget):
             index = self.order_combo.findData(current)
             if index >= 0:
                 self.order_combo.setCurrentIndex(index)
-        self.refresh_printers()
         self.refresh_history()
 
     def refresh_printers(self) -> None:
         current = self.printer_combo.currentText()
+        printers = self._service.available_printers()
         self.printer_combo.clear()
-        self.printer_combo.addItems(self._service.available_printers())
+        self.printer_combo.addItems(printers)
+        self.printer_combo.setEnabled(bool(printers))
         index = self.printer_combo.findText(current)
         if index >= 0:
             self.printer_combo.setCurrentIndex(index)
+        elif printers:
+            self.printer_combo.setCurrentIndex(0)
         self.print_button.setEnabled(
-            self._preview is not None and self.printer_combo.count() > 0
+            self._preview is not None and bool(printers)
         )
+        if printers:
+            self._show_result(
+                f"{len(printers)} impresora(s) detectada(s) localmente; elija una.",
+                "success",
+            )
+        else:
+            self._show_result("Windows no informó impresoras disponibles.", "warning")
 
     def selected_reference(self) -> OrderReference | None:
         data = self.order_combo.currentData()
@@ -255,7 +274,7 @@ class PrintingPage(QWidget):
             return
         self._preview = preview
         self.export_button.setEnabled(True)
-        self.print_button.setEnabled(self.printer_combo.count() > 0)
+        self.print_button.setEnabled(self.printer_combo.isEnabled())
         self._show_result(
             f"Vista previa cargada: {DOCUMENT_NAMES[preview.kind]}. Revisa antes de continuar.",
             "success",

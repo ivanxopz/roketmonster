@@ -13,7 +13,12 @@ from roketmonster.modules.printing.application.ports import PrinterGateway
 
 class QtPrinterGateway(PrinterGateway):
     def available_printers(self) -> list[str]:
-        return sorted(printer.printerName() for printer in QPrinterInfo.availablePrinters())
+        names = {
+            printer.printerName().strip()
+            for printer in QPrinterInfo.availablePrinters()
+            if printer.printerName().strip()
+        }
+        return sorted(names, key=str.casefold)
 
     def print_pdf(self, path: Path, printer_name: str, copies: int) -> None:
         document = QPdfDocument()

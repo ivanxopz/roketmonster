@@ -37,6 +37,9 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.window.stack.count(), 13)
         self.assertEqual(self.window.windowTitle(), "ROKETMONSTER · Seguimiento de pedidos")
         self.assertEqual(self.window.orders_page.table.rowCount(), 0)
+        self.assertEqual(self.window.orders_page.table.columnCount(), 8)
+        self.assertFalse(self.window.orders_page.table.isHidden())
+        self.assertFalse(self.window.orders_page.empty_label.isHidden())
         self.assertEqual(self.window.stack.currentWidget(), self.window.sync_hub_page)
         self.assertEqual(self.window.sync_hub_page.route_combo.count(), 10)
 
@@ -69,6 +72,7 @@ class DesktopUiTests(unittest.TestCase):
 
         self.assertEqual(self.window.orders_page.table.rowCount(), 1)
         self.assertEqual(self.window.orders_page.table.item(0, 0).text(), "UI-100")
+        self.assertEqual(self.window.orders_page.table.item(0, 3).text(), "Agenda ×2")
 
     def test_manual_flow_builds_and_saves_order(self):
         page = self.window.manual_page
@@ -143,6 +147,15 @@ class DesktopUiTests(unittest.TestCase):
 
         printing_page = self.window.printing_page
         printing_page.refresh()
+        self.assertEqual(printing_page.printer_combo.count(), 0)
+        self.assertFalse(printing_page.printer_combo.isEnabled())
+        with patch.object(
+            self.services.printing,
+            "available_printers",
+            return_value=["Impresora local de prueba"],
+        ):
+            printing_page.refresh_printers()
+        self.assertEqual(printing_page.printer_combo.currentText(), "Impresora local de prueba")
         printing_page.generate_preview()
 
         self.assertIsNotNone(printing_page._preview)

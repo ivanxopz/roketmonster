@@ -49,14 +49,20 @@ class OrdersPage(QWidget):
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
-        title = QLabel("Pedidos")
+        title = QLabel("Panel de pedidos")
         title.setObjectName("pageTitle")
-        subtitle = QLabel("Busca, prioriza y actualiza el avance desde una vista común.")
+        subtitle = QLabel(
+            "Todos los pedidos de tiendas, correo y archivos reunidos en una sola vista."
+        )
         subtitle.setObjectName("pageSubtitle")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         header.addLayout(titles)
         header.addStretch()
+        refresh_button = QPushButton("Actualizar panel")
+        refresh_button.setObjectName("secondaryButton")
+        refresh_button.clicked.connect(self.refresh)
+        header.addWidget(refresh_button)
         self.detail_button = QPushButton("Ver detalle")
         self.detail_button.setObjectName("primaryButton")
         self.detail_button.setEnabled(False)
@@ -84,6 +90,7 @@ class OrdersPage(QWidget):
 
         filters = QFrame()
         filters.setObjectName("card")
+        filters.setMaximumHeight(64)
         filter_layout = QHBoxLayout(filters)
         filter_layout.setContentsMargins(14, 12, 14, 12)
         self.search_input = QLineEdit()
@@ -109,9 +116,38 @@ class OrdersPage(QWidget):
         filter_layout.addWidget(clear_button)
         layout.addWidget(filters)
 
-        self.table = QTableWidget(0, 7)
+        list_header = QHBoxLayout()
+        list_title = QLabel("PEDIDOS DE TODAS LAS FUENTES")
+        list_title.setObjectName("sectionTitle")
+        self.result_count = QLabel("0 pedidos visibles")
+        self.result_count.setObjectName("pageSubtitle")
+        list_header.addWidget(list_title)
+        list_header.addStretch()
+        list_header.addWidget(self.result_count)
+        layout.addLayout(list_header)
+
+        self.empty_label = QLabel(
+            "Aún no hay pedidos. Cuando importe Excel, correo o una tienda, "
+            "aparecerán automáticamente aquí sin separar por plataforma."
+        )
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_label.setWordWrap(True)
+        self.empty_label.setObjectName("warning")
+        self.empty_label.setMaximumHeight(54)
+        layout.addWidget(self.empty_label)
+
+        self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(
-            ["Pedido", "Fecha", "Cliente", "Estado", "Unidades", "Total", "Origen"]
+            [
+                "Pedido",
+                "Fecha",
+                "Cliente",
+                "Productos",
+                "Estado",
+                "Unidades",
+                "Total",
+                "Canal",
+            ]
         )
         self.table.setAlternatingRowColors(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -123,12 +159,9 @@ class OrdersPage(QWidget):
         header_view = self.table.horizontalHeader()
         header_view.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header_view.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header_view.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table.setMinimumHeight(300)
         layout.addWidget(self.table, 1)
-
-        self.empty_label = QLabel("No hay pedidos que coincidan con los filtros.")
-        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty_label.setObjectName("pageSubtitle")
-        layout.addWidget(self.empty_label)
 
     def refresh(self) -> None:
         raw_status = self.status_filter.currentData()
@@ -147,13 +180,19 @@ class OrdersPage(QWidget):
         self.table.clearContents()
         self.table.setRowCount(len(orders))
         self.empty_label.setVisible(not orders)
-        self.table.setVisible(bool(orders))
+        self.result_count.setText(f"{len(orders)} pedidos visibles")
         self.detail_button.setEnabled(False)
         for row_index, order in enumerate(orders):
+            products = " · ".join(
+                f"{item.name} ×{item.quantity}" for item in order.items[:3]
+            )
+            if len(order.items) > 3:
+                products = f"{products} · +{len(order.items) - 3}"
             values = (
                 order.source_order_id,
                 order.placed_at.strftime("%d/%m/%Y %H:%M"),
                 order.customer.name,
+                products,
                 STATUS_NAMES[order.status],
                 str(sum(item.quantity for item in order.items)),
                 f"{order.currency} {order.grand_total:,.0f}".replace(",", "."),

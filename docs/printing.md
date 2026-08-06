@@ -6,7 +6,7 @@
 2. Generar una ficha interna, lista de preparación o lista de despacho; también se
    puede abrir un PDF externo ya emitido.
 3. Revisar visualmente todas las páginas en el visor integrado.
-4. Exportar una copia o seleccionar una impresora instalada.
+4. Exportar una copia o solicitar la detección de impresoras de ese computador.
 5. Confirmar impresora y cantidad de copias.
 
 Exportar e imprimir permanecen bloqueados hasta obtener una vista previa válida.
@@ -19,6 +19,8 @@ Cada intento queda registrado como previsualizado, exportado, impreso o fallido.
 - ROKETMONSTER no modifica el PDF externo.
 - Las vistas previas se guardan localmente y están excluidas de Git.
 - Un fallo de impresora queda auditado sin modificar el pedido.
+- Los nombres de impresoras se consultan a Windows bajo demanda, no se empaquetan
+  en el programa ni se transmiten a servicios externos.
 
 ## Alcance tributario
 

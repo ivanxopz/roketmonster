@@ -70,12 +70,15 @@ def main() -> int:
             valid = (
                 window.stack.count() == 13
                 and window.sync_hub_page.route_combo.count() == 10
+                and window.orders_page.table.columnCount() == 8
+                and not window.orders_page.table.isHidden()
+                and window.printing_page.printer_combo.count() == 0
             )
             window.close()
             _write_smoke_result(
                 passed=valid,
                 detail=(
-                    "Interfaz, migraciones, credenciales y rutas operativas."
+                    "Panel, impresión privada, migraciones, credenciales y rutas operativas."
                     if valid
                     else "UI incompleta."
                 ),

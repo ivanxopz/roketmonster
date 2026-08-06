@@ -2,7 +2,8 @@
 
 ## Pantallas
 
-- **Pedidos:** indicadores, filtros y listado común con acceso a la ficha detallada.
+- **Pedidos:** tablero siempre visible con indicadores, filtros, productos, canal
+  de origen y acceso a la ficha detallada de todas las fuentes.
 - **Importar archivo:** selección, vista previa, mapeo, validación y confirmación.
 - **Registro manual:** captura mínima de pedido, cliente y producto.
 
