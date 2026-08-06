@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from roketmonster.bootstrap import ApplicationServices
+from roketmonster.config.paths import RESOURCE_ROOT
 from roketmonster.presentation.desktop.pages.email_page import EmailPage
 from roketmonster.presentation.desktop.pages.gmail_page import GmailPage
 from roketmonster.presentation.desktop.pages.import_page import ImportPage
@@ -37,6 +38,9 @@ class MainWindow(QMainWindow):
     def __init__(self, services: ApplicationServices):
         super().__init__()
         self.setWindowTitle("ROKETMONSTER · Seguimiento de pedidos")
+        self.setWindowIcon(
+            QIcon(str(RESOURCE_ROOT / "assets" / "branding" / "roketmonster-icon.png"))
+        )
         self.resize(1180, 760)
         self.setMinimumSize(980, 650)
         self._build_ui(services)

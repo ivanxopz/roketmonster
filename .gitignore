@@ -26,6 +26,8 @@ htmlcov/
 # Builds y frontend
 /build/
 /dist/
+/output/*.zip
+/output/*.sha256
 node_modules/
 frontend/dist/
 

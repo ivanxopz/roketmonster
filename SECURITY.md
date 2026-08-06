@@ -30,6 +30,8 @@
 - Aislar fallos multicanal y persistir solo métricas y mensajes sanitizados de ejecución.
 - Mantener la confirmación humana incluso cuando varias tiendas se importan en conjunto.
 - Mostrar en el asistente solo estados y mensajes sanitizados; nunca valores de credenciales.
+- Guardar datos empaquetados en `%LOCALAPPDATA%\ROKETMONSTER`, nunca en recursos temporales.
+- No publicar ejecutables sin firma digital, hash de release y prueba en un segundo equipo.
 
 ## Configuración local
 

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import sys
 
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from roketmonster.bootstrap import build_services
+from roketmonster.config.paths import APPLICATION_DATA_ROOT
+from roketmonster.modules.email_ingestion.infrastructure.credential_store import (
+    KeyringCredentialStore,
+)
 from roketmonster.presentation.desktop.main_window import MainWindow
 from roketmonster.presentation.desktop.style import APP_STYLE
 
@@ -24,11 +29,32 @@ def create_application(arguments: list[str] | None = None) -> QApplication:
     return application
 
 
+def _write_smoke_result(*, passed: bool, detail: str) -> None:
+    APPLICATION_DATA_ROOT.mkdir(parents=True, exist_ok=True)
+    result_path = APPLICATION_DATA_ROOT / "smoke-result.json"
+    result_path.write_text(
+        json.dumps(
+            {"passed": passed, "detail": detail[:500]},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+
 def main() -> int:
+    smoke_test = "--smoke-test" in sys.argv
+    if smoke_test:
+        import os
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     application = create_application()
     try:
         services = build_services()
     except Exception as error:
+        if smoke_test:
+            _write_smoke_result(passed=False, detail=str(error))
+            return 1
         QMessageBox.critical(
             None,
             "No fue posible iniciar ROKETMONSTER",
@@ -36,6 +62,29 @@ def main() -> int:
         )
         return 1
     window = MainWindow(services)
+    if smoke_test:
+        try:
+            KeyringCredentialStore().get("package-smoke-read-only")
+            window.show()
+            application.processEvents()
+            valid = (
+                window.stack.count() == 13
+                and window.sync_hub_page.route_combo.count() == 10
+            )
+            window.close()
+            _write_smoke_result(
+                passed=valid,
+                detail=(
+                    "Interfaz, migraciones, credenciales y rutas operativas."
+                    if valid
+                    else "UI incompleta."
+                ),
+            )
+            return 0 if valid else 2
+        except Exception as error:
+            window.close()
+            _write_smoke_result(passed=False, detail=str(error))
+            return 3
     window.show()
     return application.exec()
 

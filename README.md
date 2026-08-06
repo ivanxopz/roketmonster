@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 16 incorpora configuración segura, modelo universal, persistencia
+La Iteración 17 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -47,6 +47,8 @@ La central multicanal verifica las cinco plataformas en paralelo, consolida una
 vista previa y registra cada resultado sin permitir que un fallo detenga al resto.
 El inicio guiado permite elegir entre diez fuentes y abrir el módulo correcto sin
 duplicar configuraciones ni acceder a credenciales desde la interfaz central.
+La versión 0.2.0 agrega un paquete portable reproducible para Windows x64, con
+icono propio, metadatos y datos persistentes fuera del ejecutable.
 
 ## Ejecutar la aplicación
 
@@ -95,6 +97,9 @@ La operación consolidada y su bitácora se describen en
 
 La ruta de primera configuración se explica en
 [inicio y configuración](docs/onboarding.md).
+
+La construcción, verificación y uso del ejecutable se detallan en
+[paquete Windows](docs/windows-package.md).
 
 ## Importación tabular
 

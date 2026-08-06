@@ -6,12 +6,13 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
 from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-load_dotenv(PROJECT_ROOT / ".env", override=False)
+from roketmonster.config.paths import APPLICATION_DATA_ROOT, RESOURCE_ROOT
+
+PROJECT_ROOT = RESOURCE_ROOT
+load_dotenv(APPLICATION_DATA_ROOT / ".env", override=False)
 
 
 class ConfigurationError(RuntimeError):

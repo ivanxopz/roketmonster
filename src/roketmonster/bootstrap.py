@@ -9,7 +9,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine
 
-from roketmonster.config.settings import PROJECT_ROOT, AppSettings, get_settings
+from roketmonster.config.paths import APPLICATION_DATA_ROOT, RESOURCE_ROOT
+from roketmonster.config.settings import AppSettings, get_settings
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
 from roketmonster.modules.email_ingestion.application.gmail_sync import GmailSyncService
 from roketmonster.modules.email_ingestion.application.outlook_sync import OutlookSyncService
@@ -93,13 +94,13 @@ def normalize_database_url(database_url: str) -> str:
     raw_path = database_url.removeprefix(prefix)
     database_path = Path(raw_path)
     if not database_path.is_absolute():
-        database_path = PROJECT_ROOT / database_path
+        database_path = APPLICATION_DATA_ROOT / database_path
     database_path.parent.mkdir(parents=True, exist_ok=True)
     return f"{prefix}{database_path.resolve().as_posix()}"
 
 
 def apply_migrations(database_url: str) -> None:
-    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config = Config(str(RESOURCE_ROOT / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", database_url)
     command.upgrade(config, "head")
 
@@ -115,7 +116,7 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
     email_ingestion = EmailIngestionService(
         reader=EmlReader(),
         ingestions=SqliteEmailIngestionRepository(session_factory),
-        documents=LocalDocumentStorage(PROJECT_ROOT / "data" / "documents"),
+        documents=LocalDocumentStorage(APPLICATION_DATA_ROOT / "data" / "documents"),
         orders=order_management,
         order_repository=repository,
     )
@@ -153,7 +154,7 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
             renderer=ReportLabOrderRenderer(),
             jobs=SqlitePrintJobRepository(session_factory),
             printers=QtPrinterGateway(),
-            preview_directory=PROJECT_ROOT / "data" / "previews",
+            preview_directory=APPLICATION_DATA_ROOT / "data" / "previews",
         ),
         email_ingestion=email_ingestion,
         gmail_sync=GmailSyncService(
