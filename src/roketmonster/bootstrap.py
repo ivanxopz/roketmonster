@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 from roketmonster.config.settings import PROJECT_ROOT, AppSettings, get_settings
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
 from roketmonster.modules.email_ingestion.application.gmail_sync import GmailSyncService
+from roketmonster.modules.email_ingestion.application.outlook_sync import OutlookSyncService
 from roketmonster.modules.email_ingestion.application.services import EmailIngestionService
 from roketmonster.modules.email_ingestion.infrastructure.credential_store import (
     KeyringCredentialStore,
@@ -21,6 +22,7 @@ from roketmonster.modules.email_ingestion.infrastructure.document_storage import
 )
 from roketmonster.modules.email_ingestion.infrastructure.eml_reader import EmlReader
 from roketmonster.modules.email_ingestion.infrastructure.gmail_connector import GmailConnector
+from roketmonster.modules.email_ingestion.infrastructure.outlook_connector import OutlookConnector
 from roketmonster.modules.email_ingestion.infrastructure.sqlite_repository import (
     SqliteEmailIngestionRepository,
 )
@@ -49,6 +51,7 @@ class ApplicationServices:
     printing: PrintingService
     email_ingestion: EmailIngestionService
     gmail_sync: GmailSyncService
+    outlook_sync: OutlookSyncService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -104,6 +107,10 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         email_ingestion=email_ingestion,
         gmail_sync=GmailSyncService(
             GmailConnector(KeyringCredentialStore()),
+            email_ingestion,
+        ),
+        outlook_sync=OutlookSyncService(
+            OutlookConnector(KeyringCredentialStore()),
             email_ingestion,
         ),
     )

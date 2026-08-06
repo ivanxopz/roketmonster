@@ -33,8 +33,8 @@ class DesktopUiTests(unittest.TestCase):
         QApplication.processEvents()
         self.temporary_directory.cleanup()
 
-    def test_window_has_six_operational_pages(self):
-        self.assertEqual(self.window.stack.count(), 6)
+    def test_window_has_seven_operational_pages(self):
+        self.assertEqual(self.window.stack.count(), 7)
         self.assertEqual(self.window.windowTitle(), "ROKETMONSTER · Seguimiento de pedidos")
         self.assertEqual(self.window.orders_page.table.rowCount(), 0)
 

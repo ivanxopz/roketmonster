@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -24,8 +25,8 @@ from PySide6.QtWidgets import (
 from roketmonster.modules.email_ingestion.application.gmail_sync import (
     GmailCandidate,
     GmailSyncResult,
-    GmailSyncService,
 )
+from roketmonster.modules.email_ingestion.application.mailbox_sync import MailboxSyncService
 from roketmonster.modules.orders.application.services import OrderManagementService, OrderReference
 
 
@@ -51,10 +52,17 @@ class _OperationWorker(QObject):
 class GmailPage(QWidget):
     imported = Signal()
 
-    def __init__(self, service: GmailSyncService, orders: OrderManagementService):
+    def __init__(
+        self,
+        service: MailboxSyncService,
+        orders: OrderManagementService,
+        *,
+        provider: str = "Gmail",
+    ):
         super().__init__()
         self._service = service
         self._orders = orders
+        self._provider = provider
         self._candidates: list[GmailCandidate] = []
         self._next_cursor: str | None = None
         self._threads: set[QThread] = set()
@@ -66,23 +74,25 @@ class GmailPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(30, 26, 30, 24)
         layout.setSpacing(14)
-        title = QLabel("Bandeja Gmail")
+        title = QLabel(f"Bandeja {self._provider}")
         title.setObjectName("pageTitle")
         subtitle = QLabel(
-            "Solo lectura: Google entrega los correos candidatos y usted decide qué importar."
+            f"Solo lectura: {self._provider} entrega candidatos y usted decide qué importar."
         )
         subtitle.setObjectName("pageSubtitle")
         layout.addWidget(title)
         layout.addWidget(subtitle)
 
         connection = QHBoxLayout()
-        self.status_label = QLabel("Gmail aún no se ha verificado en esta sesión.")
+        self.status_label = QLabel(
+            f"{self._provider} aún no se ha verificado en esta sesión."
+        )
         self.status_label.setObjectName("warning")
         connection.addWidget(self.status_label, 1)
-        configure = QPushButton("Elegir JSON OAuth")
+        configure = QPushButton("Configurar OAuth")
         configure.setObjectName("secondaryButton")
         configure.clicked.connect(self.choose_credentials)
-        self.connect_button = QPushButton("Conectar Gmail")
+        self.connect_button = QPushButton(f"Conectar {self._provider}")
         self.connect_button.setObjectName("primaryButton")
         self.connect_button.clicked.connect(self.connect_gmail)
         self.sync_button = QPushButton("Buscar ventas")
@@ -133,6 +143,9 @@ class GmailPage(QWidget):
             self.target_combo.addItem(f"{order.source_order_id} · {order.customer.name}", reference)
 
     def choose_credentials(self) -> None:
+        if self._provider.casefold() == "outlook":
+            self._configure_outlook()
+            return
         file_name, _ = QFileDialog.getOpenFileName(
             self, "Credenciales OAuth de Google", "", "Archivo JSON (*.json)"
         )
@@ -147,11 +160,39 @@ class GmailPage(QWidget):
         self.status_label.setText("JSON OAuth validado localmente. Ahora conecte Gmail.")
         self._repolish(self.status_label)
 
+    def _configure_outlook(self) -> None:
+        client_id, accepted = QInputDialog.getText(
+            self,
+            "Configurar Microsoft OAuth",
+            "Client ID de la aplicación registrada en Microsoft Entra:",
+        )
+        if not accepted or not client_id.strip():
+            return
+        tenant_id, accepted = QInputDialog.getText(
+            self,
+            "Tipo de cuentas",
+            "Tenant ID (use common para cuentas personales y de empresa):",
+            text="common",
+        )
+        if not accepted:
+            return
+        configure = getattr(self._service, "configure_application", None)
+        try:
+            if configure is None:
+                raise RuntimeError("El adaptador Outlook no está disponible.")
+            configure(client_id, tenant_id)
+        except Exception as error:
+            QMessageBox.critical(self, "Configuración no válida", str(error))
+            return
+        self.status_label.setObjectName("success")
+        self.status_label.setText("Aplicación Microsoft validada. Ahora conecte Outlook.")
+        self._repolish(self.status_label)
+
     def connect_gmail(self) -> None:
         self._run_background(
             self._service.connect,
             self._connected,
-            "Conectando: complete la autorización en el navegador…",
+            f"Conectando {self._provider}: complete la autorización en el navegador…",
         )
 
     def _connected(self, account: object) -> None:
@@ -216,7 +257,7 @@ class GmailPage(QWidget):
             return
         answer = QMessageBox.question(
             self,
-            "Confirmar correo Gmail",
+            f"Confirmar correo {self._provider}",
             "¿Importar el correo seleccionado y sus PDF validados?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
@@ -241,20 +282,26 @@ class GmailPage(QWidget):
     def disconnect_gmail(self) -> None:
         answer = QMessageBox.question(
             self,
-            "Desconectar Gmail",
-            "¿Revocar la autorización y eliminar el token local?",
+            f"Desconectar {self._provider}",
+            "¿Eliminar la sesión y sus tokens del almacén local?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        self._run_background(self._service.disconnect, self._disconnected, "Desconectando Gmail…")
+        self._run_background(
+            self._service.disconnect,
+            self._disconnected,
+            f"Desconectando {self._provider}…",
+        )
 
     def _disconnected(self, _result: object) -> None:
         self._candidates.clear()
         self.table.setRowCount(0)
         self.status_label.setObjectName("warning")
-        self.status_label.setText("Gmail desconectado; el token local fue eliminado.")
+        self.status_label.setText(
+            f"{self._provider} desconectado; el token local fue eliminado."
+        )
         self._repolish(self.status_label)
 
     def _run_background(

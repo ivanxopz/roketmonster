@@ -65,12 +65,18 @@ class MainWindow(QMainWindow):
         self.printing_page = PrintingPage(services.printing, services.order_management)
         self.email_page = EmailPage(services.email_ingestion, services.order_management)
         self.gmail_page = GmailPage(services.gmail_sync, services.order_management)
+        self.outlook_page = GmailPage(
+            services.outlook_sync,
+            services.order_management,
+            provider="Outlook",
+        )
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.import_page)
         self.stack.addWidget(self.manual_page)
         self.stack.addWidget(self.printing_page)
         self.stack.addWidget(self.email_page)
         self.stack.addWidget(self.gmail_page)
+        self.stack.addWidget(self.outlook_page)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
@@ -81,6 +87,7 @@ class MainWindow(QMainWindow):
             "Impresión",
             "Correo EML",
             "Gmail",
+            "Outlook",
         )
         for index, label_text in enumerate(labels):
             button = QPushButton(label_text)
@@ -105,6 +112,7 @@ class MainWindow(QMainWindow):
         self.manual_page.saved.connect(self._order_saved)
         self.email_page.imported.connect(self._order_saved)
         self.gmail_page.imported.connect(self._order_saved)
+        self.outlook_page.imported.connect(self._order_saved)
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -119,16 +127,18 @@ class MainWindow(QMainWindow):
             self.email_page.refresh()
         elif index == 5:
             self.gmail_page.refresh_orders()
+        elif index == 6:
+            self.outlook_page.refresh_orders()
 
     def _order_saved(self) -> None:
         self.orders_page.refresh()
         self.show_page(0)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        if self.gmail_page.has_active_operations:
+        if self.gmail_page.has_active_operations or self.outlook_page.has_active_operations:
             QMessageBox.warning(
                 self,
-                "Operación Gmail en curso",
+                "Operación de correo en curso",
                 "Espere a que termine la conexión o sincronización antes de cerrar.",
             )
             event.ignore()

@@ -12,6 +12,8 @@
 - Guardar solo documentos confirmados y una bitácora mínima; no conservar el EML.
 - Guardar tokens OAuth en el gestor seguro del sistema, nunca en archivos JSON.
 - Usar Gmail con `gmail.readonly`; no solicitar permisos para enviar, borrar o editar.
+- Usar Microsoft Graph con `Mail.Read`; no solicitar `Mail.ReadWrite` ni `Mail.Send`.
+- Validar host y protocolo de cada enlace de paginación entregado por un proveedor.
 
 ## Configuración local
 

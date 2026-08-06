@@ -28,6 +28,6 @@ revisión. Adjuntos que no sean PDF se informan, pero no se guardan.
 
 ## Integraciones futuras
 
-`OAuthMailboxConnector` define el contrato para Gmail y Outlook. Los adaptadores
-reales deberán usar OAuth, permisos mínimos, cursores incrementales y almacenamiento
-seguro de tokens; no forman parte de esta iteración.
+`OAuthMailboxConnector` define el contrato compartido por Gmail y Outlook. Ambos
+adaptadores usan OAuth, permisos de lectura, paginación y almacenamiento seguro de
+tokens, mientras el analizador y la confirmación permanecen independientes.

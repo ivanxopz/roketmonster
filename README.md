@@ -30,10 +30,11 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 8 incorpora configuración segura, modelo universal, persistencia
+La Iteración 9 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
-de solo lectura. Todavía no conecta tiendas reales ni Outlook.
+de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
+Microsoft Graph. Todavía no conecta tiendas de comercio electrónico reales.
 
 ## Ejecutar la aplicación
 
@@ -58,6 +59,9 @@ La detección de pedidos, productos y PDF desde correo se explica en
 
 La autorización, privacidad y preparación de Google Cloud se describen en
 [conexión Gmail](docs/gmail.md).
+
+El registro de la aplicación Microsoft y su operación se explican en
+[conexión Outlook](docs/outlook.md).
 
 ## Importación tabular
 
