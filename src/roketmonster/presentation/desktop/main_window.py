@@ -27,6 +27,7 @@ from roketmonster.presentation.desktop.pages.mercadolibre_page import MercadoLib
 from roketmonster.presentation.desktop.pages.orders_page import OrdersPage
 from roketmonster.presentation.desktop.pages.printing_page import PrintingPage
 from roketmonster.presentation.desktop.pages.shopify_page import ShopifyPage
+from roketmonster.presentation.desktop.pages.tiendanube_page import TiendanubePage
 from roketmonster.presentation.desktop.pages.woocommerce_page import WooCommercePage
 
 
@@ -76,6 +77,7 @@ class MainWindow(QMainWindow):
         self.woocommerce_page = WooCommercePage(services.woocommerce_sync)
         self.mercadolibre_page = MercadoLibrePage(services.mercadolibre_sync)
         self.shopify_page = ShopifyPage(services.shopify_sync)
+        self.tiendanube_page = TiendanubePage(services.tiendanube_sync)
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.import_page)
         self.stack.addWidget(self.manual_page)
@@ -86,6 +88,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.woocommerce_page)
         self.stack.addWidget(self.mercadolibre_page)
         self.stack.addWidget(self.shopify_page)
+        self.stack.addWidget(self.tiendanube_page)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
@@ -100,6 +103,7 @@ class MainWindow(QMainWindow):
             "WooCommerce",
             "Mercado Libre",
             "Shopify",
+            "Tiendanube",
         )
         for index, label_text in enumerate(labels):
             button = QPushButton(label_text)
@@ -128,6 +132,7 @@ class MainWindow(QMainWindow):
         self.woocommerce_page.imported.connect(self._order_saved)
         self.mercadolibre_page.imported.connect(self._order_saved)
         self.shopify_page.imported.connect(self._order_saved)
+        self.tiendanube_page.imported.connect(self._order_saved)
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -156,6 +161,7 @@ class MainWindow(QMainWindow):
             or self.woocommerce_page.has_active_operations
             or self.mercadolibre_page.has_active_operations
             or self.shopify_page.has_active_operations
+            or self.tiendanube_page.has_active_operations
         ):
             QMessageBox.warning(
                 self,

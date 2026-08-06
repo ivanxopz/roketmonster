@@ -21,6 +21,9 @@
 - Enviar tokens Shopify solo en `X-Shopify-Access-Token`, nunca en URL o cuerpo GraphQL.
 - Restringir Shopify al dominio permanente `*.myshopify.com` y rechazar redirecciones.
 - Tratar nombre, correo y teléfono de compradores como datos protegidos y minimizarlos.
+- Proteger OAuth Tiendanube con `state` impredecible y Redirect URL HTTPS exacta.
+- Enviar el token Tiendanube solo en `Authorization: Bearer`, nunca como parámetro.
+- Solicitar `read_orders`; no pedir `read_customers` ni permisos de escritura para este flujo.
 
 ## Configuración local
 

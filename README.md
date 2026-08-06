@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 12 incorpora configuración segura, modelo universal, persistencia
+La Iteración 13 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -39,6 +39,8 @@ v3 de solo lectura, vista previa de 50 pedidos e importación idempotente. Merca
 Libre agrega OAuth con PKCE, rotación de tokens, ventas paginadas y referencias a
 facturas fiscales disponibles. Shopify utiliza Admin GraphQL `2026-07`, cursor,
 permiso mínimo `read_orders` y tolerancia explícita a datos protegidos ausentes.
+Tiendanube agrega OAuth con `state`, API REST `v1`, paginación acotada e importación
+idempotente sin solicitar permisos de escritura ni acceso ampliado a clientes.
 
 ## Ejecutar la aplicación
 
@@ -75,6 +77,9 @@ explican en [conexión Mercado Libre](docs/mercadolibre.md).
 
 La creación de la app personalizada, permisos y límites se explican en
 [conexión Shopify](docs/shopify.md).
+
+El registro de la aplicación, autorización y límites se explican en
+[conexión Tiendanube](docs/tiendanube.md).
 
 ## Importación tabular
 
