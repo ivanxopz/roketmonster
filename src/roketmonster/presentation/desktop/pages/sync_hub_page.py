@@ -7,6 +7,8 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QThread, Signal, Slot
 from PySide6.QtWidgets import (
+    QComboBox,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -18,6 +20,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from roketmonster.modules.onboarding.application.services import OnboardingService
+from roketmonster.modules.onboarding.domain.models import OnboardingRoute, ReadinessState
 from roketmonster.modules.sync_hub.application.services import SyncHubService
 from roketmonster.modules.sync_hub.domain.models import (
     HubChannelResult,
@@ -47,29 +51,63 @@ class _Worker(QObject):
 
 class SyncHubPage(QWidget):
     imported = Signal()
+    route_requested = Signal(str)
 
-    def __init__(self, service: SyncHubService):
+    def __init__(self, service: SyncHubService, onboarding: OnboardingService):
         super().__init__()
         self._service = service
+        self._onboarding = onboarding
+        self._routes: dict[str, OnboardingRoute] = {}
         self._preview: HubPreview | None = None
         self._threads: set[QThread] = set()
         self._workers: set[_Worker] = set()
         self._row_by_channel: dict[str, int] = {}
         self._build_ui()
         self.refresh_history()
+        self.refresh_onboarding()
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(30, 26, 30, 24)
         layout.setSpacing(14)
-        title = QLabel("Central de sincronización")
+        title = QLabel("Inicio y configuración")
         title.setObjectName("pageTitle")
         subtitle = QLabel(
-            "Revise todas las tiendas en paralelo; un fallo no bloquea los demás canales."
+            "Elija cómo ingresar pedidos y avance con una ruta guiada y verificable."
         )
         subtitle.setObjectName("pageSubtitle")
         layout.addWidget(title)
         layout.addWidget(subtitle)
+
+        starter = QFrame()
+        starter.setObjectName("card")
+        starter_layout = QVBoxLayout(starter)
+        starter_layout.setContentsMargins(18, 14, 18, 14)
+        starter_layout.setSpacing(8)
+        starter_title = QLabel("1. Elija su primera fuente de pedidos")
+        starter_title.setObjectName("sectionTitle")
+        starter_layout.addWidget(starter_title)
+        starter_actions = QHBoxLayout()
+        self.route_combo = QComboBox()
+        self.route_combo.currentIndexChanged.connect(self._route_changed)
+        self.route_state = QLabel()
+        self.route_state.setMinimumWidth(130)
+        self.open_route_button = QPushButton("Abrir paso")
+        self.open_route_button.setObjectName("primaryButton")
+        self.open_route_button.clicked.connect(self.open_selected_route)
+        starter_actions.addWidget(self.route_combo, 2)
+        starter_actions.addWidget(self.route_state)
+        starter_actions.addWidget(self.open_route_button)
+        starter_layout.addLayout(starter_actions)
+        self.route_guidance = QLabel()
+        self.route_guidance.setObjectName("pageSubtitle")
+        self.route_guidance.setWordWrap(True)
+        starter_layout.addWidget(self.route_guidance)
+        layout.addWidget(starter)
+
+        channels_title = QLabel("2. Diagnóstico de tiendas conectadas")
+        channels_title.setObjectName("sectionTitle")
+        layout.addWidget(channels_title)
 
         actions = QHBoxLayout()
         self.status_label = QLabel("La bitácora conserva el último resultado de cada canal.")
@@ -130,6 +168,45 @@ class SyncHubPage(QWidget):
             for column, value in enumerate(values, start=1):
                 self.table.setItem(row, column, QTableWidgetItem(value))
 
+    def refresh_onboarding(self) -> None:
+        selected_key = self.route_combo.currentData()
+        snapshot = self._onboarding.snapshot()
+        self._routes = {route.key: route for route in snapshot.routes}
+        self.route_combo.blockSignals(True)
+        self.route_combo.clear()
+        for route in snapshot.routes:
+            self.route_combo.addItem(
+                f"{route.name} · {route.state.value}",
+                route.key,
+            )
+        if selected_key in self._routes:
+            self.route_combo.setCurrentIndex(self.route_combo.findData(selected_key))
+        self.route_combo.blockSignals(False)
+        self._route_changed()
+
+    def _route_changed(self, _index: int = -1) -> None:
+        route = self._routes.get(str(self.route_combo.currentData()))
+        if route is None:
+            self.open_route_button.setEnabled(False)
+            return
+        style = {
+            ReadinessState.READY: "success",
+            ReadinessState.ACTION_REQUIRED: "warning",
+            ReadinessState.UNVERIFIED: "pageSubtitle",
+        }[route.state]
+        self.route_state.setObjectName(style)
+        self.route_state.setText(route.state.value)
+        self.route_state.style().unpolish(self.route_state)
+        self.route_state.style().polish(self.route_state)
+        self.route_guidance.setText(route.guidance)
+        self.open_route_button.setText(route.action_label)
+        self.open_route_button.setEnabled(True)
+
+    def open_selected_route(self) -> None:
+        key = self.route_combo.currentData()
+        if isinstance(key, str) and key in self._routes:
+            self.route_requested.emit(key)
+
     def check_all(self) -> None:
         self._run_background(
             self._service.check_all,
@@ -150,6 +227,7 @@ class SyncHubPage(QWidget):
             self.table.setItem(row, 1, QTableWidgetItem(state))
             self.table.setItem(row, 6, QTableWidgetItem(result.message))
         self.refresh_history()
+        self.refresh_onboarding()
         self._set_status(f"{connected} de {len(self._service.channel_names)} canales conectados.")
 
     def preview_all(self) -> None:
@@ -184,6 +262,7 @@ class SyncHubPage(QWidget):
             self.table.setItem(row, 5, QTableWidgetItem(values[3]))
             self.table.setItem(row, 6, QTableWidgetItem(values[4]))
         self.refresh_history()
+        self.refresh_onboarding()
         self.summary_label.setText(
             f"{value.order_count} revisados · {value.new_count} nuevos · "
             f"{sum(1 for item in value.channels if item.preview is None)} canales con error"

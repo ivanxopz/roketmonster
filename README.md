@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 15 incorpora configuración segura, modelo universal, persistencia
+La Iteración 16 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -45,6 +45,8 @@ Jumpseller suma OAuth con access y refresh token, identidad estable de tienda,
 API `v1` y lotes idempotentes de 50 pedidos sin permisos de escritura.
 La central multicanal verifica las cinco plataformas en paralelo, consolida una
 vista previa y registra cada resultado sin permitir que un fallo detenga al resto.
+El inicio guiado permite elegir entre diez fuentes y abrir el módulo correcto sin
+duplicar configuraciones ni acceder a credenciales desde la interfaz central.
 
 ## Ejecutar la aplicación
 
@@ -90,6 +92,9 @@ El registro de aplicación, renovación de tokens y límites se explican en
 
 La operación consolidada y su bitácora se describen en
 [central de sincronización](docs/sync-hub.md).
+
+La ruta de primera configuración se explica en
+[inicio y configuración](docs/onboarding.md).
 
 ## Importación tabular
 

@@ -37,6 +37,15 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.window.stack.count(), 13)
         self.assertEqual(self.window.windowTitle(), "ROKETMONSTER · Seguimiento de pedidos")
         self.assertEqual(self.window.orders_page.table.rowCount(), 0)
+        self.assertEqual(self.window.stack.currentWidget(), self.window.sync_hub_page)
+        self.assertEqual(self.window.sync_hub_page.route_combo.count(), 10)
+
+    def test_onboarding_route_opens_existing_module(self):
+        page = self.window.sync_hub_page
+        page.route_combo.setCurrentIndex(page.route_combo.findData("excel"))
+        page.open_selected_route()
+
+        self.assertEqual(self.window.stack.currentWidget(), self.window.import_page)
 
     def test_csv_flow_previews_validates_and_saves(self):
         path = Path(self.temporary_directory.name) / "pedidos.csv"

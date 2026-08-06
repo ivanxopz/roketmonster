@@ -31,6 +31,7 @@ from roketmonster.modules.imports.application.services import (
     OrderImportService,
 )
 from roketmonster.modules.imports.infrastructure.tabular_reader import SecureTabularReader
+from roketmonster.modules.onboarding.application.services import OnboardingService
 from roketmonster.modules.orders.application.services import OrderManagementService
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
 from roketmonster.modules.printing.application.services import PrintingService
@@ -78,6 +79,7 @@ class ApplicationServices:
     tiendanube_sync: TiendanubeSyncService
     jumpseller_sync: JumpsellerSyncService
     sync_hub: SyncHubService
+    onboarding: OnboardingService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -168,4 +170,5 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         tiendanube_sync=tiendanube_sync,
         jumpseller_sync=jumpseller_sync,
         sync_hub=sync_hub,
+        onboarding=OnboardingService(sync_hub),
     )

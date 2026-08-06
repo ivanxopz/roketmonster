@@ -81,7 +81,7 @@ class MainWindow(QMainWindow):
         self.shopify_page = ShopifyPage(services.shopify_sync)
         self.tiendanube_page = TiendanubePage(services.tiendanube_sync)
         self.jumpseller_page = JumpsellerPage(services.jumpseller_sync)
-        self.sync_hub_page = SyncHubPage(services.sync_hub)
+        self.sync_hub_page = SyncHubPage(services.sync_hub, services.onboarding)
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.sync_hub_page)
         self.stack.addWidget(self.import_page)
@@ -100,7 +100,7 @@ class MainWindow(QMainWindow):
         self.navigation.setExclusive(True)
         labels = (
             "Pedidos",
-            "Central multicanal",
+            "Inicio y configuración",
             "Importar archivo",
             "Registro manual",
             "Impresión",
@@ -143,6 +143,20 @@ class MainWindow(QMainWindow):
         self.tiendanube_page.imported.connect(self._order_saved)
         self.jumpseller_page.imported.connect(self._order_saved)
         self.sync_hub_page.imported.connect(self._order_saved)
+        self.sync_hub_page.route_requested.connect(self._open_onboarding_route)
+        self._route_pages = {
+            "excel": self.import_page,
+            "manual": self.manual_page,
+            "eml": self.email_page,
+            "gmail": self.gmail_page,
+            "outlook": self.outlook_page,
+            "woocommerce": self.woocommerce_page,
+            "mercadolibre": self.mercadolibre_page,
+            "shopify": self.shopify_page,
+            "tiendanube": self.tiendanube_page,
+            "jumpseller": self.jumpseller_page,
+        }
+        self.show_page(1)
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -153,6 +167,7 @@ class MainWindow(QMainWindow):
             self.orders_page.refresh()
         elif index == 1:
             self.sync_hub_page.refresh_history()
+            self.sync_hub_page.refresh_onboarding()
         elif index == 4:
             self.printing_page.refresh()
         elif index == 5:
@@ -165,6 +180,11 @@ class MainWindow(QMainWindow):
     def _order_saved(self) -> None:
         self.orders_page.refresh()
         self.show_page(0)
+
+    def _open_onboarding_route(self, key: str) -> None:
+        page = self._route_pages.get(key)
+        if page is not None:
+            self.show_page(self.stack.indexOf(page))
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         if (
