@@ -42,12 +42,14 @@ from roketmonster.modules.printing.infrastructure.sqlite_repository import (
 from roketmonster.modules.sales_channels.application.mercadolibre_sync import (
     MercadoLibreSyncService,
 )
+from roketmonster.modules.sales_channels.application.shopify_sync import ShopifySyncService
 from roketmonster.modules.sales_channels.application.woocommerce_sync import (
     WooCommerceSyncService,
 )
 from roketmonster.modules.sales_channels.infrastructure.mercadolibre import (
     MercadoLibreAdapter,
 )
+from roketmonster.modules.sales_channels.infrastructure.shopify import ShopifyAdapter
 from roketmonster.modules.sales_channels.infrastructure.woocommerce import WooCommerceAdapter
 
 
@@ -64,6 +66,7 @@ class ApplicationServices:
     outlook_sync: OutlookSyncService
     woocommerce_sync: WooCommerceSyncService
     mercadolibre_sync: MercadoLibreSyncService
+    shopify_sync: ShopifySyncService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -131,6 +134,10 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         ),
         mercadolibre_sync=MercadoLibreSyncService(
             MercadoLibreAdapter(KeyringCredentialStore()),
+            repository,
+        ),
+        shopify_sync=ShopifySyncService(
+            ShopifyAdapter(KeyringCredentialStore()),
             repository,
         ),
     )

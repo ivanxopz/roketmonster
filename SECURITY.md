@@ -18,6 +18,9 @@
 - No usar credenciales en query strings, aunque un proveedor ofrezca ese mecanismo alternativo.
 - Proteger OAuth Mercado Libre con PKCE, `state` impredecible y comparación constante.
 - Serializar la rotación de refresh tokens de uso único para evitar invalidaciones concurrentes.
+- Enviar tokens Shopify solo en `X-Shopify-Access-Token`, nunca en URL o cuerpo GraphQL.
+- Restringir Shopify al dominio permanente `*.myshopify.com` y rechazar redirecciones.
+- Tratar nombre, correo y teléfono de compradores como datos protegidos y minimizarlos.
 
 ## Configuración local
 
