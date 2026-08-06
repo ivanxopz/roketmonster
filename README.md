@@ -30,9 +30,10 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 5 incorpora configuración segura, modelo universal, persistencia
-SQLite, migraciones, interfaz de escritorio, búsqueda, indicadores, ficha editable
-y trazabilidad de estados. Todavía no incluye conectores reales con tiendas o correo.
+La Iteración 6 incorpora configuración segura, modelo universal, persistencia
+SQLite, interfaz de escritorio, trazabilidad y un módulo de impresión con vista
+previa, exportación PDF, impresoras instaladas e historial. Todavía no incluye
+conectores reales con tiendas o correo.
 
 ## Ejecutar la aplicación
 
@@ -48,6 +49,9 @@ pendientes. Consulta la [guía de escritorio](docs/desktop.md).
 
 La operación diaria y sus confirmaciones se describen en
 [gestión de pedidos](docs/order-management.md).
+
+El flujo de documentos y sus límites se detallan en
+[impresión y PDF](docs/printing.md).
 
 ## Importación tabular
 

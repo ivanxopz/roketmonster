@@ -33,8 +33,8 @@ class DesktopUiTests(unittest.TestCase):
         QApplication.processEvents()
         self.temporary_directory.cleanup()
 
-    def test_window_has_three_operational_pages(self):
-        self.assertEqual(self.window.stack.count(), 3)
+    def test_window_has_four_operational_pages(self):
+        self.assertEqual(self.window.stack.count(), 4)
         self.assertEqual(self.window.windowTitle(), "ROKETMONSTER · Seguimiento de pedidos")
         self.assertEqual(self.window.orders_page.table.rowCount(), 0)
 
@@ -118,6 +118,28 @@ class DesktopUiTests(unittest.TestCase):
             OrderStatus.PREPARING,
         )
         dialog.close()
+
+    def test_printing_page_generates_mandatory_preview(self):
+        page = self.window.manual_page
+        page.order_id.setText("PRINT-UI-1")
+        page.customer_name.setText("Elena")
+        page.product_name.setText("Etiqueta")
+        page.unit_price.setValue(2500)
+        with patch.object(
+            QMessageBox,
+            "question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            page.save_order()
+
+        printing_page = self.window.printing_page
+        printing_page.refresh()
+        printing_page.generate_preview()
+
+        self.assertIsNotNone(printing_page._preview)
+        self.assertTrue(printing_page.export_button.isEnabled())
+        self.assertEqual(printing_page._pdf_document.pageCount(), 1)
+        self.assertEqual(printing_page.history_table.rowCount(), 1)
 
 
 if __name__ == "__main__":

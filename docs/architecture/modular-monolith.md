@@ -13,6 +13,9 @@ canónico `SalesOrder`.
 La interfaz PySide6 pertenece a `presentation/desktop` y consume casos de uso. La
 raíz `bootstrap` ensambla repositorios, lectores y servicios al iniciar el programa.
 
+El módulo `printing` separa composición ReportLab, validación pypdf, persistencia de
+trabajos y acceso Qt a impresoras. Ningún adaptador de impresión modifica pedidos.
+
 ## Módulos previstos
 
 ```text

@@ -21,6 +21,7 @@ from roketmonster.bootstrap import ApplicationServices
 from roketmonster.presentation.desktop.pages.import_page import ImportPage
 from roketmonster.presentation.desktop.pages.manual_page import ManualPage
 from roketmonster.presentation.desktop.pages.orders_page import OrdersPage
+from roketmonster.presentation.desktop.pages.printing_page import PrintingPage
 
 
 class MainWindow(QMainWindow):
@@ -58,13 +59,15 @@ class MainWindow(QMainWindow):
         self.orders_page = OrdersPage(services.order_management)
         self.import_page = ImportPage(services.imports)
         self.manual_page = ManualPage(services.manual_orders)
+        self.printing_page = PrintingPage(services.printing, services.order_management)
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.import_page)
         self.stack.addWidget(self.manual_page)
+        self.stack.addWidget(self.printing_page)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
-        labels = ("Pedidos", "Importar archivo", "Registro manual")
+        labels = ("Pedidos", "Importar archivo", "Registro manual", "Impresión")
         for index, label_text in enumerate(labels):
             button = QPushButton(label_text)
             button.setObjectName("navButton")
@@ -94,6 +97,8 @@ class MainWindow(QMainWindow):
             button.setChecked(True)
         if index == 0:
             self.orders_page.refresh()
+        elif index == 3:
+            self.printing_page.refresh()
 
     def _order_saved(self) -> None:
         self.orders_page.refresh()

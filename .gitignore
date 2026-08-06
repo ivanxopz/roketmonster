@@ -17,6 +17,7 @@ htmlcov/
 # Datos y ejecución local
 /data/*.db
 /data/*.sqlite*
+/data/previews/
 /logs/
 /tmp/
 

@@ -14,7 +14,9 @@ dependencies = [
     "openpyxl>=3.1,<4",
     "pydantic>=2.10,<3",
     "pyside6>=6.8,<7",
+    "pypdf>=5,<7",
     "python-dotenv>=1,<2",
+    "reportlab>=4.2,<5",
     "sqlalchemy>=2.0,<3",
 ]
 
@@ -28,6 +30,7 @@ dev = [
     "ruff>=0.9,<1",
     "mypy>=1.14,<2",
     "types-openpyxl>=3.1,<4",
+    "types-reportlab>=4.2,<5",
 ]
 
 [tool.setuptools.packages.find]

@@ -18,6 +18,12 @@ from roketmonster.modules.imports.application.services import (
 from roketmonster.modules.imports.infrastructure.tabular_reader import SecureTabularReader
 from roketmonster.modules.orders.application.services import OrderManagementService
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
+from roketmonster.modules.printing.application.services import PrintingService
+from roketmonster.modules.printing.infrastructure.pdf_renderer import ReportLabOrderRenderer
+from roketmonster.modules.printing.infrastructure.qt_printer import QtPrinterGateway
+from roketmonster.modules.printing.infrastructure.sqlite_repository import (
+    SqlitePrintJobRepository,
+)
 
 
 @dataclass(frozen=True)
@@ -27,6 +33,7 @@ class ApplicationServices:
     imports: OrderImportService
     manual_orders: ManualOrderService
     order_management: OrderManagementService
+    printing: PrintingService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -56,11 +63,20 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
     database_url = normalize_database_url(active_settings.database_url)
     apply_migrations(database_url)
     engine = create_database_engine(database_url)
-    repository = SqliteOrderRepository(create_session_factory(engine))
+    session_factory = create_session_factory(engine)
+    repository = SqliteOrderRepository(session_factory)
+    order_management = OrderManagementService(repository)
     return ApplicationServices(
         engine=engine,
         orders=repository,
         imports=OrderImportService(SecureTabularReader(), repository),
         manual_orders=ManualOrderService(repository),
-        order_management=OrderManagementService(repository),
+        order_management=order_management,
+        printing=PrintingService(
+            orders=order_management,
+            renderer=ReportLabOrderRenderer(),
+            jobs=SqlitePrintJobRepository(session_factory),
+            printers=QtPrinterGateway(),
+            preview_directory=PROJECT_ROOT / "data" / "previews",
+        ),
     )

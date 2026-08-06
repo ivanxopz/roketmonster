@@ -27,6 +27,7 @@ class MigrationTests(unittest.TestCase):
                     "order_items",
                     "order_documents",
                     "order_events",
+                    "print_jobs",
                 }.issubset(tables)
             )
 
