@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 authors = [{ name = "Ivan Höger" }]
 dependencies = [
     "alembic>=1.14,<2",
+    "openpyxl>=3.1,<4",
     "pydantic>=2.10,<3",
     "python-dotenv>=1,<2",
     "sqlalchemy>=2.0,<3",
@@ -22,6 +23,7 @@ dev = [
     "pytest-cov>=6,<7",
     "ruff>=0.9,<1",
     "mypy>=1.14,<2",
+    "types-openpyxl>=3.1,<4",
 ]
 
 [tool.setuptools.packages.find]

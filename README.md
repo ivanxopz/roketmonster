@@ -30,9 +30,15 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 2 incorpora configuración segura, modelo universal de pedidos,
-contrato para canales de venta, persistencia SQLite, migraciones y trazabilidad.
-Todavía no incluye interfaz ni conectores reales.
+La Iteración 3 incorpora configuración segura, modelo universal, persistencia
+SQLite, migraciones, trazabilidad e importación confirmada desde CSV/XLSX o carga
+manual. Todavía no incluye interfaz gráfica ni conectores reales.
+
+## Importación tabular
+
+El flujo separa previsualización, validación y confirmación. Reconoce encabezados
+comunes en español e inglés, agrupa las líneas de un mismo pedido y avisa si el
+pedido ya existe antes de actualizarlo. Consulta la [guía de importación](docs/imports.md).
 
 ## Pruebas
 

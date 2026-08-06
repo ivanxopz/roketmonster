@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from abc import ABC, abstractmethod
 
 from roketmonster.modules.orders.domain.models import OrderEvent, OrderStatus, SalesOrder
@@ -13,6 +14,10 @@ class OrderRepository(ABC):
     @abstractmethod
     def save(self, order: SalesOrder) -> int:
         """Crea o actualiza idempotentemente un pedido y devuelve su ID interno."""
+
+    @abstractmethod
+    def save_many(self, orders: list[SalesOrder]) -> list[int]:
+        """Guarda un lote completo en una única transacción."""
 
     @abstractmethod
     def get(
@@ -47,5 +52,5 @@ class OrderRepository(ABC):
         source: str,
         source_order_id: str,
         store_id: str | None = None,
-    ) -> list[OrderEvent]:
+    ) -> builtins.list[OrderEvent]:
         """Devuelve la trazabilidad cronológica del pedido."""

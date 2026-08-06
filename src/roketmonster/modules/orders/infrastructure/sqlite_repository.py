@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -37,58 +38,64 @@ class SqliteOrderRepository(OrderRepository):
 
     def save(self, order: SalesOrder) -> int:
         with self._session_factory.begin() as session:
-            record = self._find_record(
-                session,
-                source=order.source,
+            return self._save(session, order)
+
+    def save_many(self, orders: list[SalesOrder]) -> list[int]:
+        with self._session_factory.begin() as session:
+            return [self._save(session, order) for order in orders]
+
+    def _save(self, session: Session, order: SalesOrder) -> int:
+        record = self._find_record(
+            session,
+            source=order.source,
+            source_order_id=order.source_order_id,
+            store_id=order.store_id,
+        )
+        if record is None:
+            self._ensure_source(session, order.source)
+            customer = self._find_or_create_customer(session, order.customer)
+            record = OrderRecord(
+                source_key=order.source,
+                store_id=_store_id(order.store_id),
                 source_order_id=order.source_order_id,
-                store_id=order.store_id,
+                customer=customer,
+                status=order.status.value,
+                placed_at=order.placed_at,
+                currency=order.currency,
+                subtotal=order.subtotal,
+                shipping_total=order.shipping_total,
+                discount_total=order.discount_total,
+                grand_total=order.grand_total,
+                notes=order.notes,
             )
-            created = record is None
-            if created:
-                self._ensure_source(session, order.source)
-                customer = self._find_or_create_customer(session, order.customer)
-                record = OrderRecord(
-                    source_key=order.source,
-                    store_id=_store_id(order.store_id),
-                    source_order_id=order.source_order_id,
-                    customer=customer,
-                    status=order.status.value,
-                    placed_at=order.placed_at,
-                    currency=order.currency,
-                    subtotal=order.subtotal,
-                    shipping_total=order.shipping_total,
-                    discount_total=order.discount_total,
-                    grand_total=order.grand_total,
-                    notes=order.notes,
+            session.add(record)
+            session.flush()
+            record.events.append(
+                OrderEventRecord(
+                    event_type="order_created",
+                    occurred_at=datetime.now(UTC),
+                    new_status=order.status.value,
                 )
-                session.add(record)
-                session.flush()
+            )
+        else:
+            previous_status = record.status
+            self._update_customer(record.customer, order.customer)
+            self._update_order(record, order)
+            if previous_status != order.status.value:
                 record.events.append(
                     OrderEventRecord(
-                        event_type="order_created",
+                        event_type="status_changed",
                         occurred_at=datetime.now(UTC),
+                        previous_status=previous_status,
                         new_status=order.status.value,
+                        message="Estado actualizado durante sincronización.",
                     )
                 )
-            else:
-                previous_status = record.status
-                self._update_customer(record.customer, order.customer)
-                self._update_order(record, order)
-                if previous_status != order.status.value:
-                    record.events.append(
-                        OrderEventRecord(
-                            event_type="status_changed",
-                            occurred_at=datetime.now(UTC),
-                            previous_status=previous_status,
-                            new_status=order.status.value,
-                            message="Estado actualizado durante sincronización.",
-                        )
-                    )
 
-            record.items = [self._item_record(item) for item in order.items]
-            record.documents = [self._document_record(document) for document in order.documents]
-            session.flush()
-            return record.id
+        record.items = [self._item_record(item) for item in order.items]
+        record.documents = [self._document_record(document) for document in order.documents]
+        session.flush()
+        return record.id
 
     def get(
         self, *, source: str, source_order_id: str, store_id: str | None = None
@@ -161,7 +168,7 @@ class SqliteOrderRepository(OrderRepository):
         source: str,
         source_order_id: str,
         store_id: str | None = None,
-    ) -> list[OrderEvent]:
+    ) -> builtins.list[OrderEvent]:
         with self._session_factory() as session:
             record = self._find_record(
                 session,
@@ -181,8 +188,10 @@ class SqliteOrderRepository(OrderRepository):
                 OrderEvent(
                     event_type=event.event_type,
                     occurred_at=event.occurred_at,
-                    previous_status=event.previous_status,
-                    new_status=event.new_status,
+                    previous_status=(
+                        OrderStatus(event.previous_status) if event.previous_status else None
+                    ),
+                    new_status=OrderStatus(event.new_status) if event.new_status else None,
                     message=event.message,
                 )
                 for event in session.scalars(statement)
