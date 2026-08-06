@@ -55,6 +55,10 @@ from roketmonster.modules.sales_channels.infrastructure.mercadolibre import (
 from roketmonster.modules.sales_channels.infrastructure.shopify import ShopifyAdapter
 from roketmonster.modules.sales_channels.infrastructure.tiendanube import TiendanubeAdapter
 from roketmonster.modules.sales_channels.infrastructure.woocommerce import WooCommerceAdapter
+from roketmonster.modules.sync_hub.application.services import SyncHubService
+from roketmonster.modules.sync_hub.infrastructure.sqlite_repository import (
+    SqliteSyncRunRepository,
+)
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,7 @@ class ApplicationServices:
     shopify_sync: ShopifySyncService
     tiendanube_sync: TiendanubeSyncService
     jumpseller_sync: JumpsellerSyncService
+    sync_hub: SyncHubService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -112,6 +117,29 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         orders=order_management,
         order_repository=repository,
     )
+    woocommerce_sync = WooCommerceSyncService(
+        WooCommerceAdapter(KeyringCredentialStore()), repository
+    )
+    mercadolibre_sync = MercadoLibreSyncService(
+        MercadoLibreAdapter(KeyringCredentialStore()), repository
+    )
+    shopify_sync = ShopifySyncService(ShopifyAdapter(KeyringCredentialStore()), repository)
+    tiendanube_sync = TiendanubeSyncService(
+        TiendanubeAdapter(KeyringCredentialStore()), repository
+    )
+    jumpseller_sync = JumpsellerSyncService(
+        JumpsellerAdapter(KeyringCredentialStore()), repository
+    )
+    sync_hub = SyncHubService(
+        {
+            "WooCommerce": woocommerce_sync,
+            "Mercado Libre": mercadolibre_sync,
+            "Shopify": shopify_sync,
+            "Tiendanube": tiendanube_sync,
+            "Jumpseller": jumpseller_sync,
+        },
+        SqliteSyncRunRepository(session_factory),
+    )
     return ApplicationServices(
         engine=engine,
         orders=repository,
@@ -134,24 +162,10 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
             OutlookConnector(KeyringCredentialStore()),
             email_ingestion,
         ),
-        woocommerce_sync=WooCommerceSyncService(
-            WooCommerceAdapter(KeyringCredentialStore()),
-            repository,
-        ),
-        mercadolibre_sync=MercadoLibreSyncService(
-            MercadoLibreAdapter(KeyringCredentialStore()),
-            repository,
-        ),
-        shopify_sync=ShopifySyncService(
-            ShopifyAdapter(KeyringCredentialStore()),
-            repository,
-        ),
-        tiendanube_sync=TiendanubeSyncService(
-            TiendanubeAdapter(KeyringCredentialStore()),
-            repository,
-        ),
-        jumpseller_sync=JumpsellerSyncService(
-            JumpsellerAdapter(KeyringCredentialStore()),
-            repository,
-        ),
+        woocommerce_sync=woocommerce_sync,
+        mercadolibre_sync=mercadolibre_sync,
+        shopify_sync=shopify_sync,
+        tiendanube_sync=tiendanube_sync,
+        jumpseller_sync=jumpseller_sync,
+        sync_hub=sync_hub,
     )

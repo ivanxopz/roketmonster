@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 14 incorpora configuración segura, modelo universal, persistencia
+La Iteración 15 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -43,6 +43,8 @@ Tiendanube agrega OAuth con `state`, API REST `v1`, paginación acotada e import
 idempotente sin solicitar permisos de escritura ni acceso ampliado a clientes.
 Jumpseller suma OAuth con access y refresh token, identidad estable de tienda,
 API `v1` y lotes idempotentes de 50 pedidos sin permisos de escritura.
+La central multicanal verifica las cinco plataformas en paralelo, consolida una
+vista previa y registra cada resultado sin permitir que un fallo detenga al resto.
 
 ## Ejecutar la aplicación
 
@@ -85,6 +87,9 @@ El registro de la aplicación, autorización y límites se explican en
 
 El registro de aplicación, renovación de tokens y límites se explican en
 [conexión Jumpseller](docs/jumpseller.md).
+
+La operación consolidada y su bitácora se describen en
+[central de sincronización](docs/sync-hub.md).
 
 ## Importación tabular
 

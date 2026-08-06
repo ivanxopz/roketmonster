@@ -29,6 +29,7 @@ class MigrationTests(unittest.TestCase):
                     "order_events",
                     "print_jobs",
                     "email_ingestions",
+                    "channel_sync_runs",
                 }.issubset(tables)
             )
 

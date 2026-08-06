@@ -27,6 +27,8 @@
 - Proteger OAuth Jumpseller con `state`, Redirect URL HTTPS exacta y tokens fuera de archivos.
 - Solicitar solo `read_orders` y `read_store`; no usar Login Key ni Auth Token de acceso total.
 - Renovar access tokens Jumpseller bajo bloqueo para impedir carreras entre refresh tokens.
+- Aislar fallos multicanal y persistir solo métricas y mensajes sanitizados de ejecución.
+- Mantener la confirmación humana incluso cuando varias tiendas se importan en conjunto.
 
 ## Configuración local
 

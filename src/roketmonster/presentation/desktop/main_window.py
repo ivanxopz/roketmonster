@@ -28,6 +28,7 @@ from roketmonster.presentation.desktop.pages.mercadolibre_page import MercadoLib
 from roketmonster.presentation.desktop.pages.orders_page import OrdersPage
 from roketmonster.presentation.desktop.pages.printing_page import PrintingPage
 from roketmonster.presentation.desktop.pages.shopify_page import ShopifyPage
+from roketmonster.presentation.desktop.pages.sync_hub_page import SyncHubPage
 from roketmonster.presentation.desktop.pages.tiendanube_page import TiendanubePage
 from roketmonster.presentation.desktop.pages.woocommerce_page import WooCommercePage
 
@@ -80,7 +81,9 @@ class MainWindow(QMainWindow):
         self.shopify_page = ShopifyPage(services.shopify_sync)
         self.tiendanube_page = TiendanubePage(services.tiendanube_sync)
         self.jumpseller_page = JumpsellerPage(services.jumpseller_sync)
+        self.sync_hub_page = SyncHubPage(services.sync_hub)
         self.stack.addWidget(self.orders_page)
+        self.stack.addWidget(self.sync_hub_page)
         self.stack.addWidget(self.import_page)
         self.stack.addWidget(self.manual_page)
         self.stack.addWidget(self.printing_page)
@@ -97,6 +100,7 @@ class MainWindow(QMainWindow):
         self.navigation.setExclusive(True)
         labels = (
             "Pedidos",
+            "Central multicanal",
             "Importar archivo",
             "Registro manual",
             "Impresión",
@@ -138,6 +142,7 @@ class MainWindow(QMainWindow):
         self.shopify_page.imported.connect(self._order_saved)
         self.tiendanube_page.imported.connect(self._order_saved)
         self.jumpseller_page.imported.connect(self._order_saved)
+        self.sync_hub_page.imported.connect(self._order_saved)
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
@@ -146,13 +151,15 @@ class MainWindow(QMainWindow):
             button.setChecked(True)
         if index == 0:
             self.orders_page.refresh()
-        elif index == 3:
-            self.printing_page.refresh()
+        elif index == 1:
+            self.sync_hub_page.refresh_history()
         elif index == 4:
-            self.email_page.refresh()
+            self.printing_page.refresh()
         elif index == 5:
-            self.gmail_page.refresh_orders()
+            self.email_page.refresh()
         elif index == 6:
+            self.gmail_page.refresh_orders()
+        elif index == 7:
             self.outlook_page.refresh_orders()
 
     def _order_saved(self) -> None:
@@ -168,11 +175,12 @@ class MainWindow(QMainWindow):
             or self.shopify_page.has_active_operations
             or self.tiendanube_page.has_active_operations
             or self.jumpseller_page.has_active_operations
+            or self.sync_hub_page.has_active_operations
         ):
             QMessageBox.warning(
                 self,
-                "Operación de correo en curso",
-                "Espere a que termine la conexión o sincronización antes de cerrar.",
+                "Operación en curso",
+                "Espere a que termine la operación antes de cerrar.",
             )
             event.ignore()
             return
