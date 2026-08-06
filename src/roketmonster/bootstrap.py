@@ -39,8 +39,14 @@ from roketmonster.modules.printing.infrastructure.qt_printer import QtPrinterGat
 from roketmonster.modules.printing.infrastructure.sqlite_repository import (
     SqlitePrintJobRepository,
 )
+from roketmonster.modules.sales_channels.application.mercadolibre_sync import (
+    MercadoLibreSyncService,
+)
 from roketmonster.modules.sales_channels.application.woocommerce_sync import (
     WooCommerceSyncService,
+)
+from roketmonster.modules.sales_channels.infrastructure.mercadolibre import (
+    MercadoLibreAdapter,
 )
 from roketmonster.modules.sales_channels.infrastructure.woocommerce import WooCommerceAdapter
 
@@ -57,6 +63,7 @@ class ApplicationServices:
     gmail_sync: GmailSyncService
     outlook_sync: OutlookSyncService
     woocommerce_sync: WooCommerceSyncService
+    mercadolibre_sync: MercadoLibreSyncService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -120,6 +127,10 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         ),
         woocommerce_sync=WooCommerceSyncService(
             WooCommerceAdapter(KeyringCredentialStore()),
+            repository,
+        ),
+        mercadolibre_sync=MercadoLibreSyncService(
+            MercadoLibreAdapter(KeyringCredentialStore()),
             repository,
         ),
     )

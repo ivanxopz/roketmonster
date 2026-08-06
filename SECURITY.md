@@ -16,6 +16,8 @@
 - Validar host y protocolo de cada enlace de paginación entregado por un proveedor.
 - Enviar claves WooCommerce solo mediante Basic Auth sobre HTTPS y rechazar redirecciones.
 - No usar credenciales en query strings, aunque un proveedor ofrezca ese mecanismo alternativo.
+- Proteger OAuth Mercado Libre con PKCE, `state` impredecible y comparación constante.
+- Serializar la rotación de refresh tokens de uso único para evitar invalidaciones concurrentes.
 
 ## Configuración local
 

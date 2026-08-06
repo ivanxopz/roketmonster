@@ -30,12 +30,14 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 10 incorpora configuración segura, modelo universal, persistencia
+La Iteración 11 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
 Microsoft Graph. WooCommerce es el primer canal directo de tiendas, mediante REST
-v3 de solo lectura, vista previa de 50 pedidos e importación idempotente.
+v3 de solo lectura, vista previa de 50 pedidos e importación idempotente. Mercado
+Libre agrega OAuth con PKCE, rotación de tokens, ventas paginadas y referencias a
+facturas fiscales disponibles.
 
 ## Ejecutar la aplicación
 
@@ -66,6 +68,9 @@ El registro de la aplicación Microsoft y su operación se explican en
 
 La generación de claves y el mapeo de pedidos se explican en
 [conexión WooCommerce](docs/woocommerce.md).
+
+La autorización del vendedor, el callback HTTPS y los límites documentales se
+explican en [conexión Mercado Libre](docs/mercadolibre.md).
 
 ## Importación tabular
 
