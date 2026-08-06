@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Configuración privada
+/.env
+*.env.local
+!.env.example
+
+# Datos y ejecución local
+/data/*.db
+/data/*.sqlite*
+/logs/
+/tmp/
+
+# Builds y frontend
+/build/
+/dist/
+node_modules/
+frontend/dist/
+
+# Editores y sistema operativo
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

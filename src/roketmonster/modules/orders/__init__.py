@@ -1,0 +1,1 @@
+"""Gestión universal de pedidos."""
