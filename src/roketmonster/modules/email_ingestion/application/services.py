@@ -16,6 +16,7 @@ from roketmonster.modules.email_ingestion.application.ports import (
     EmailIngestionRepository,
     EmailReader,
     ParsedAttachment,
+    ParsedEmail,
 )
 from roketmonster.modules.email_ingestion.domain.models import (
     EmailAttachmentPreview,
@@ -83,6 +84,14 @@ class EmailIngestionService:
 
     def preview(self, path: Path) -> EmailPreview:
         parsed = self._reader.read(path)
+        return self._build_preview(parsed, path.resolve())
+
+    def preview_message(self, raw: bytes, *, source_name: str) -> EmailPreview:
+        """Previsualiza un correo remoto manteniendo su contenido solo en memoria."""
+        parsed = self._reader.read_bytes(raw, source_name=source_name)
+        return self._build_preview(parsed, Path(source_name))
+
+    def _build_preview(self, parsed: ParsedEmail, source_path: Path) -> EmailPreview:
         order_id = self._extract_order_id(f"{parsed.subject}\n{parsed.body_text}")
         items = self._extract_items(parsed.body_text)
         previews: list[EmailAttachmentPreview] = []
@@ -109,7 +118,7 @@ class EmailIngestionService:
         phone = _PHONE_PATTERN.search(parsed.body_text)
         customer = _CUSTOMER_PATTERN.search(parsed.body_text)
         return EmailPreview(
-            source_path=path.resolve(),
+            source_path=source_path,
             fingerprint=parsed.fingerprint,
             message_id=parsed.message_id,
             subject=parsed.subject,
@@ -132,11 +141,16 @@ class EmailIngestionService:
         preview: EmailPreview,
         *,
         target_reference: OrderReference | None = None,
+        raw_message: bytes | None = None,
         confirmed: bool = False,
     ) -> OrderReference:
         if not confirmed:
             raise EmailConfirmationRequired("Confirme la asociación antes de importar.")
-        current = self._reader.read(preview.source_path)
+        current = (
+            self._reader.read_bytes(raw_message, source_name=preview.source_path.name)
+            if raw_message is not None
+            else self._reader.read(preview.source_path)
+        )
         if current.fingerprint != preview.fingerprint:
             raise InvalidEmailImport("El archivo cambió después de la vista previa.")
         if self._ingestions.exists(preview.fingerprint):

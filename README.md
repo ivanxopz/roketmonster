@@ -30,10 +30,10 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 7 incorpora configuración segura, modelo universal, persistencia
+La Iteración 8 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
-importación local de correos `.eml`. Todavía no conecta cuentas de correo ni
-tiendas reales.
+importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
+de solo lectura. Todavía no conecta tiendas reales ni Outlook.
 
 ## Ejecutar la aplicación
 
@@ -55,6 +55,9 @@ El flujo de documentos y sus límites se detallan en
 
 La detección de pedidos, productos y PDF desde correo se explica en
 [importación de correos](docs/email-ingestion.md).
+
+La autorización, privacidad y preparación de Google Cloud se describen en
+[conexión Gmail](docs/gmail.md).
 
 ## Importación tabular
 

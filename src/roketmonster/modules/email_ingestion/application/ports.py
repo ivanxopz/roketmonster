@@ -41,6 +41,10 @@ class EmailReader(ABC):
     def read(self, path: Path) -> ParsedEmail:
         """Analiza un archivo local sin ejecutar contenido activo."""
 
+    @abstractmethod
+    def read_bytes(self, raw: bytes, *, source_name: str) -> ParsedEmail:
+        """Analiza un mensaje recibido en memoria sin persistir el EML."""
+
 
 class DocumentStorage(ABC):
     @abstractmethod
@@ -78,12 +82,20 @@ class OAuthMailboxConnector(ABC):
     """Puerto común para futuros adaptadores Gmail y Outlook."""
 
     @abstractmethod
-    def authorization_url(self, *, state: str, redirect_uri: str) -> str:
-        """Construye la URL OAuth del proveedor sin exponer credenciales."""
+    def configure_client(self, client_secrets_path: Path) -> None:
+        """Configura credenciales OAuth locales, nunca incluidas en Git."""
 
     @abstractmethod
-    def complete_authorization(self, *, code: str, redirect_uri: str) -> None:
-        """Intercambia el código usando almacenamiento seguro del adaptador."""
+    def is_connected(self) -> bool:
+        """Indica si existe una autorización reutilizable."""
+
+    @abstractmethod
+    def connect(self) -> str:
+        """Autoriza en el navegador del sistema y devuelve la cuenta."""
+
+    @abstractmethod
+    def disconnect(self) -> None:
+        """Revoca localmente el acceso y elimina el token administrado."""
 
     @abstractmethod
     def fetch_sales_messages(

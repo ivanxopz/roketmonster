@@ -51,7 +51,17 @@ class EmlReader(EmailReader):
         if size < 1 or size > MAX_EMAIL_BYTES:
             raise EmailFileError("El correo debe pesar entre 1 byte y 25 MB.")
 
-        raw = source.read_bytes()
+        return self._parse(source.read_bytes(), fallback_timestamp=source.stat().st_mtime)
+
+    def read_bytes(self, raw: bytes, *, source_name: str) -> ParsedEmail:
+        if not source_name.lower().endswith(".eml"):
+            raise EmailFileError("El mensaje remoto no tiene formato EML.")
+        if not 1 <= len(raw) <= MAX_EMAIL_BYTES:
+            raise EmailFileError("El correo debe pesar entre 1 byte y 25 MB.")
+        return self._parse(raw, fallback_timestamp=datetime.now(UTC).timestamp())
+
+    @staticmethod
+    def _parse(raw: bytes, *, fallback_timestamp: float) -> ParsedEmail:
         try:
             message = BytesParser(policy=policy.default).parsebytes(raw)
         except Exception as error:
@@ -103,7 +113,7 @@ class EmlReader(EmailReader):
             body = extractor.text()
         body = body[:MAX_BODY_CHARACTERS]
 
-        fallback = datetime.fromtimestamp(source.stat().st_mtime, tz=UTC)
+        fallback = datetime.fromtimestamp(fallback_timestamp, tz=UTC)
         try:
             received_at = parsedate_to_datetime(message.get("Date", "")) or fallback
             if received_at.tzinfo is None:

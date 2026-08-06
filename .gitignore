@@ -19,6 +19,7 @@ htmlcov/
 /data/*.sqlite*
 /data/previews/
 /data/documents/
+/credentials/
 /logs/
 /tmp/
 

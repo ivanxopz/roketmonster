@@ -10,6 +10,8 @@
 - Mantener cada conector aislado mediante contratos y límites de tiempo.
 - No ejecutar HTML ni cargar recursos remotos de correos importados.
 - Guardar solo documentos confirmados y una bitácora mínima; no conservar el EML.
+- Guardar tokens OAuth en el gestor seguro del sistema, nunca en archivos JSON.
+- Usar Gmail con `gmail.readonly`; no solicitar permisos para enviar, borrar o editar.
 
 ## Configuración local
 
