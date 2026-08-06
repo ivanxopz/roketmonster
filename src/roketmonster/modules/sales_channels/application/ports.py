@@ -15,9 +15,15 @@ class ConnectionCheck(BaseModel):
     message: str
 
 
+class ChannelIssue(BaseModel):
+    source_order_id: str | None = None
+    message: str
+
+
 class OrderPage(BaseModel):
     orders: list[SalesOrder] = Field(default_factory=list)
     next_cursor: str | None = None
+    issues: list[ChannelIssue] = Field(default_factory=list)
 
 
 class SalesChannelAdapter(ABC):

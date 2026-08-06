@@ -39,6 +39,10 @@ from roketmonster.modules.printing.infrastructure.qt_printer import QtPrinterGat
 from roketmonster.modules.printing.infrastructure.sqlite_repository import (
     SqlitePrintJobRepository,
 )
+from roketmonster.modules.sales_channels.application.woocommerce_sync import (
+    WooCommerceSyncService,
+)
+from roketmonster.modules.sales_channels.infrastructure.woocommerce import WooCommerceAdapter
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,7 @@ class ApplicationServices:
     email_ingestion: EmailIngestionService
     gmail_sync: GmailSyncService
     outlook_sync: OutlookSyncService
+    woocommerce_sync: WooCommerceSyncService
 
     def shutdown(self) -> None:
         self.engine.dispose()
@@ -112,5 +117,9 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         outlook_sync=OutlookSyncService(
             OutlookConnector(KeyringCredentialStore()),
             email_ingestion,
+        ),
+        woocommerce_sync=WooCommerceSyncService(
+            WooCommerceAdapter(KeyringCredentialStore()),
+            repository,
         ),
     )

@@ -30,11 +30,12 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 9 incorpora configuración segura, modelo universal, persistencia
+La Iteración 10 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
-Microsoft Graph. Todavía no conecta tiendas de comercio electrónico reales.
+Microsoft Graph. WooCommerce es el primer canal directo de tiendas, mediante REST
+v3 de solo lectura, vista previa de 50 pedidos e importación idempotente.
 
 ## Ejecutar la aplicación
 
@@ -62,6 +63,9 @@ La autorización, privacidad y preparación de Google Cloud se describen en
 
 El registro de la aplicación Microsoft y su operación se explican en
 [conexión Outlook](docs/outlook.md).
+
+La generación de claves y el mapeo de pedidos se explican en
+[conexión WooCommerce](docs/woocommerce.md).
 
 ## Importación tabular
 

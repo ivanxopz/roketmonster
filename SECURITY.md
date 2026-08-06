@@ -14,6 +14,8 @@
 - Usar Gmail con `gmail.readonly`; no solicitar permisos para enviar, borrar o editar.
 - Usar Microsoft Graph con `Mail.Read`; no solicitar `Mail.ReadWrite` ni `Mail.Send`.
 - Validar host y protocolo de cada enlace de paginación entregado por un proveedor.
+- Enviar claves WooCommerce solo mediante Basic Auth sobre HTTPS y rechazar redirecciones.
+- No usar credenciales en query strings, aunque un proveedor ofrezca ese mecanismo alternativo.
 
 ## Configuración local
 
