@@ -1,0 +1,104 @@
+"""Ventana principal y navegación del monolito modular."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QSizePolicy,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from roketmonster.bootstrap import ApplicationServices
+from roketmonster.presentation.desktop.pages.import_page import ImportPage
+from roketmonster.presentation.desktop.pages.manual_page import ManualPage
+from roketmonster.presentation.desktop.pages.orders_page import OrdersPage
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, services: ApplicationServices):
+        super().__init__()
+        self.setWindowTitle("ROKETMONSTER · Seguimiento de pedidos")
+        self.resize(1180, 760)
+        self.setMinimumSize(980, 650)
+        self._build_ui(services)
+
+    def _build_ui(self, services: ApplicationServices) -> None:
+        self._services = services
+        root = QWidget()
+        root.setObjectName("appRoot")
+        root_layout = QHBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+        self.setCentralWidget(root)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(220)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(18, 24, 18, 20)
+        sidebar_layout.setSpacing(8)
+        brand = QLabel("ROKETMONSTER")
+        brand.setObjectName("brand")
+        caption = QLabel("CONTROL DE PEDIDOS")
+        caption.setObjectName("brandCaption")
+        sidebar_layout.addWidget(brand)
+        sidebar_layout.addWidget(caption)
+        sidebar_layout.addSpacing(24)
+
+        self.stack = QStackedWidget()
+        self.orders_page = OrdersPage(services.orders)
+        self.import_page = ImportPage(services.imports)
+        self.manual_page = ManualPage(services.manual_orders)
+        self.stack.addWidget(self.orders_page)
+        self.stack.addWidget(self.import_page)
+        self.stack.addWidget(self.manual_page)
+
+        self.navigation = QButtonGroup(self)
+        self.navigation.setExclusive(True)
+        labels = ("Pedidos", "Importar archivo", "Registro manual")
+        for index, label_text in enumerate(labels):
+            button = QPushButton(label_text)
+            button.setObjectName("navButton")
+            button.setCheckable(True)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            button.clicked.connect(lambda _checked=False, page=index: self.show_page(page))
+            self.navigation.addButton(button, index)
+            sidebar_layout.addWidget(button)
+            if index == 0:
+                button.setChecked(True)
+
+        sidebar_layout.addStretch()
+        storage = QLabel("● DATOS LOCALES\nSin conexiones externas")
+        storage.setObjectName("brandCaption")
+        storage.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        sidebar_layout.addWidget(storage)
+        root_layout.addWidget(sidebar)
+        root_layout.addWidget(self.stack, 1)
+
+        self.import_page.imported.connect(self._order_saved)
+        self.manual_page.saved.connect(self._order_saved)
+
+    def show_page(self, index: int) -> None:
+        self.stack.setCurrentIndex(index)
+        button = self.navigation.button(index)
+        if button is not None:
+            button.setChecked(True)
+        if index == 0:
+            self.orders_page.refresh()
+
+    def _order_saved(self) -> None:
+        self.orders_page.refresh()
+        self.show_page(0)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        self._services.shutdown()
+        super().closeEvent(event)

@@ -1,0 +1,63 @@
+"""Raíz de composición: ensambla adaptadores sin contaminar el dominio."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine
+
+from roketmonster.config.settings import PROJECT_ROOT, AppSettings, get_settings
+from roketmonster.infrastructure.database import create_database_engine, create_session_factory
+from roketmonster.modules.imports.application.services import (
+    ManualOrderService,
+    OrderImportService,
+)
+from roketmonster.modules.imports.infrastructure.tabular_reader import SecureTabularReader
+from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
+
+
+@dataclass(frozen=True)
+class ApplicationServices:
+    engine: Engine
+    orders: SqliteOrderRepository
+    imports: OrderImportService
+    manual_orders: ManualOrderService
+
+    def shutdown(self) -> None:
+        self.engine.dispose()
+
+
+def normalize_database_url(database_url: str) -> str:
+    """Convierte una ruta SQLite relativa en una ubicación estable del proyecto."""
+    prefix = "sqlite:///"
+    if not database_url.startswith(prefix) or database_url in {"sqlite://", "sqlite:///:memory:"}:
+        return database_url
+    raw_path = database_url.removeprefix(prefix)
+    database_path = Path(raw_path)
+    if not database_path.is_absolute():
+        database_path = PROJECT_ROOT / database_path
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    return f"{prefix}{database_path.resolve().as_posix()}"
+
+
+def apply_migrations(database_url: str) -> None:
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "head")
+
+
+def build_services(settings: AppSettings | None = None) -> ApplicationServices:
+    active_settings = settings or get_settings()
+    database_url = normalize_database_url(active_settings.database_url)
+    apply_migrations(database_url)
+    engine = create_database_engine(database_url)
+    repository = SqliteOrderRepository(create_session_factory(engine))
+    return ApplicationServices(
+        engine=engine,
+        orders=repository,
+        imports=OrderImportService(SecureTabularReader(), repository),
+        manual_orders=ManualOrderService(repository),
+    )

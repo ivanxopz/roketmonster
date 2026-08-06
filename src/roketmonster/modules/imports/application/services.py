@@ -45,7 +45,14 @@ REQUIRED_FIELDS = {
 }
 
 ALIASES: dict[ImportField, set[str]] = {
-    ImportField.ORDER_ID: {"id pedido", "numero pedido", "n pedido", "order id", "order number"},
+    ImportField.ORDER_ID: {
+        "pedido",
+        "id pedido",
+        "numero pedido",
+        "n pedido",
+        "order id",
+        "order number",
+    },
     ImportField.PLACED_AT: {"fecha", "fecha pedido", "created at", "order date"},
     ImportField.CUSTOMER_NAME: {"cliente", "nombre cliente", "customer", "customer name"},
     ImportField.CUSTOMER_EMAIL: {"correo", "email", "customer email"},

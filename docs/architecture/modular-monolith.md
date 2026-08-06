@@ -10,6 +10,9 @@ El dominio no importa frameworks, almacenamiento ni SDK externos. Los conectores
 implementan puertos definidos por la aplicación y transforman sus datos al modelo
 canónico `SalesOrder`.
 
+La interfaz PySide6 pertenece a `presentation/desktop` y consume casos de uso. La
+raíz `bootstrap` ensambla repositorios, lectores y servicios al iniciar el programa.
+
 ## Módulos previstos
 
 ```text

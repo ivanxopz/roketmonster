@@ -30,9 +30,22 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 3 incorpora configuración segura, modelo universal, persistencia
-SQLite, migraciones, trazabilidad e importación confirmada desde CSV/XLSX o carga
-manual. Todavía no incluye interfaz gráfica ni conectores reales.
+La Iteración 4 incorpora configuración segura, modelo universal, persistencia
+SQLite, migraciones, trazabilidad e interfaz de escritorio para importar CSV/XLSX,
+registrar pedidos manualmente y consultar el listado. Todavía no incluye conectores
+reales con tiendas o correo.
+
+## Ejecutar la aplicación
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+roketmonster
+```
+
+Al iniciar, la aplicación crea la carpeta local de datos y aplica las migraciones
+pendientes. Consulta la [guía de escritorio](docs/desktop.md).
 
 ## Importación tabular
 
