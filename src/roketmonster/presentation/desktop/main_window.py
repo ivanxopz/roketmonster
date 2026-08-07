@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QIcon
+from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -20,6 +22,10 @@ from PySide6.QtWidgets import (
 
 from roketmonster.bootstrap import ApplicationServices
 from roketmonster.config.paths import RESOURCE_ROOT
+from roketmonster.presentation.desktop.file_drop import (
+    InvalidTabularDrop,
+    tabular_drop_candidate,
+)
 from roketmonster.presentation.desktop.pages.email_page import EmailPage
 from roketmonster.presentation.desktop.pages.gmail_page import GmailPage
 from roketmonster.presentation.desktop.pages.import_page import ImportPage
@@ -41,9 +47,13 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(
             QIcon(str(RESOURCE_ROOT / "assets" / "branding" / "roketmonster-icon.png"))
         )
+        self.setAcceptDrops(True)
         self.resize(1180, 760)
         self.setMinimumSize(980, 650)
         self._build_ui(services)
+        for child in self.findChildren(QWidget):
+            child.setAcceptDrops(False)
+        self.setAcceptDrops(True)
 
     def _build_ui(self, services: ApplicationServices) -> None:
         self._services = services
@@ -189,6 +199,36 @@ class MainWindow(QMainWindow):
         page = self._route_pages.get(key)
         if page is not None:
             self.show_page(self.stack.indexOf(page))
+
+    @staticmethod
+    def _local_drop_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:
+        return [
+            Path(url.toLocalFile())
+            for url in event.mimeData().urls()
+            if url.isLocalFile()
+        ]
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802
+        try:
+            tabular_drop_candidate(self._local_drop_paths(event))
+        except InvalidTabularDrop:
+            event.ignore()
+            return
+        event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802
+        try:
+            path = tabular_drop_candidate(self._local_drop_paths(event))
+        except InvalidTabularDrop as error:
+            QMessageBox.warning(self, "Archivo no admitido", str(error))
+            event.ignore()
+            return
+        self.load_tabular_file(path)
+        event.acceptProposedAction()
+
+    def load_tabular_file(self, path: Path) -> None:
+        self.show_page(self.stack.indexOf(self.import_page))
+        self.import_page.load_file(path)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         if (

@@ -58,7 +58,8 @@ class DesktopUiTests(unittest.TestCase):
             encoding="utf-8",
         )
 
-        self.window.import_page.load_file(path)
+        self.window.load_tabular_file(path)
+        self.assertEqual(self.window.stack.currentWidget(), self.window.import_page)
         self.window.import_page.validate_file()
 
         self.assertEqual(self.window.import_page.preview_table.rowCount(), 1)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -81,6 +81,14 @@ class ImportPage(QWidget):
         section = QLabel("1. Selecciona un archivo CSV o XLSX")
         section.setObjectName("sectionTitle")
         file_layout.addWidget(section)
+        self.drop_hint = QLabel(
+            "ARRASTRA AQUÍ UN ARCHIVO CSV O XLSX\n"
+            "También puedes soltarlo en cualquier parte de ROKETMONSTER"
+        )
+        self.drop_hint.setObjectName("dropZone")
+        self.drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.drop_hint.setMinimumHeight(72)
+        file_layout.addWidget(self.drop_hint)
         file_row = QHBoxLayout()
         self.path_input = QLineEdit()
         self.path_input.setReadOnly(True)
@@ -197,6 +205,7 @@ class ImportPage(QWidget):
         self._path = path
         self._validation = None
         self.path_input.setText(str(path))
+        self.drop_hint.setText(f"Archivo cargado: {path.name}")
         self.file_summary.setText(
             f"{preview.row_count} filas · {len(preview.headers)} columnas · "
             "muestra de hasta 5 filas"

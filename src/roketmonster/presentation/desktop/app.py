@@ -73,6 +73,7 @@ def main() -> int:
                 and window.orders_page.table.columnCount() == 8
                 and not window.orders_page.table.isHidden()
                 and window.printing_page.printer_combo.count() == 0
+                and window.acceptDrops()
             )
             window.close()
             _write_smoke_result(

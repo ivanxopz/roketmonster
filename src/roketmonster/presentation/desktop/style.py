@@ -54,4 +54,8 @@ QTabBar::tab:selected { background: white; color: #4d3bd0; font-weight: 700; }
 QLabel#success { color: #087f5b; background: #e8f8f1; border-radius: 6px; padding: 8px; }
 QLabel#warning { color: #9a6700; background: #fff5d6; border-radius: 6px; padding: 8px; }
 QLabel#error { color: #b42318; background: #ffebe9; border-radius: 6px; padding: 8px; }
+QLabel#dropZone {
+    color: #4d3bd0; background: #f0edff; border: 2px dashed #9b8df8;
+    border-radius: 10px; padding: 12px; font-weight: 700;
+}
 """
