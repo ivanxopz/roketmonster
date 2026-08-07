@@ -12,7 +12,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from roketmonster.modules.imports.application.ports import TabularData, TabularReader
+from roketmonster.modules.imports.application.ports import (
+    OrderTemplateWriter,
+    TabularData,
+    TabularReader,
+)
 from roketmonster.modules.imports.domain.models import (
     ImportField,
     ImportIssue,
@@ -93,9 +97,20 @@ class _OrderDraft:
 
 
 class OrderImportService:
-    def __init__(self, reader: TabularReader, repository: OrderRepository):
+    def __init__(
+        self,
+        reader: TabularReader,
+        repository: OrderRepository,
+        template_writer: OrderTemplateWriter | None = None,
+    ):
         self._reader = reader
         self._repository = repository
+        self._template_writer = template_writer
+
+    def create_template(self, path: Path) -> Path:
+        if self._template_writer is None:
+            raise RuntimeError("El generador de plantillas no está disponible.")
+        return self._template_writer.write(path)
 
     def preview(self, path: Path, *, sample_size: int = 5) -> ImportPreview:
         if sample_size < 1 or sample_size > 20:
@@ -111,13 +126,22 @@ class OrderImportService:
 
     @staticmethod
     def suggest_mapping(headers: tuple[str, ...]) -> dict[ImportField, str]:
-        normalized_headers = {_normalize(header): header for header in headers}
-        return {
-            field_name: normalized_headers[alias]
-            for field_name, aliases in ALIASES.items()
-            for alias in aliases
-            if alias in normalized_headers
-        }
+        normalized_headers = [(_normalize(header), header) for header in headers]
+        mapping: dict[ImportField, str] = {}
+        used_headers: set[str] = set()
+        for field_name, aliases in ALIASES.items():
+            match = next(
+                (
+                    header
+                    for normalized, header in normalized_headers
+                    if normalized in aliases and header not in used_headers
+                ),
+                None,
+            )
+            if match is not None:
+                mapping[field_name] = match
+                used_headers.add(match)
+        return mapping
 
     def validate(
         self,
@@ -180,9 +204,7 @@ class OrderImportService:
         return self._repository.save_many(validation.orders)
 
     @staticmethod
-    def _validate_mapping(
-        data: TabularData, mapping: dict[ImportField, str]
-    ) -> list[ImportIssue]:
+    def _validate_mapping(data: TabularData, mapping: dict[ImportField, str]) -> list[ImportIssue]:
         issues: list[ImportIssue] = []
         missing = REQUIRED_FIELDS - mapping.keys()
         if missing:
@@ -195,8 +217,18 @@ class OrderImportService:
             issues.append(
                 ImportIssue(message=f"Columnas inexistentes: {', '.join(sorted(unknown))}.")
             )
-        if len(mapping.values()) != len(set(mapping.values())):
-            issues.append(ImportIssue(message="Una columna no puede representar dos campos."))
+        duplicated = sorted(
+            {header for header in mapping.values() if list(mapping.values()).count(header) > 1}
+        )
+        if duplicated:
+            issues.append(
+                ImportIssue(
+                    message=(
+                        "Estas columnas están asignadas más de una vez: "
+                        f"{', '.join(duplicated)}. Abre las opciones avanzadas para corregirlas."
+                    )
+                )
+            )
         return issues
 
     def _parse_row(
@@ -209,6 +241,7 @@ class OrderImportService:
     ) -> tuple[_OrderDraft, OrderItem]:
         def value(field_name: ImportField) -> Any:
             return row.get(mapping[field_name]) if field_name in mapping else None
+
         order_id = _text(value(ImportField.ORDER_ID), "order_id")
         product_name = _text(value(ImportField.PRODUCT_NAME), "product_name")
         quantity = _positive_integer(value(ImportField.QUANTITY))

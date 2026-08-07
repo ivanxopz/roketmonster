@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
 from roketmonster.modules.imports.application.services import (
@@ -15,6 +15,9 @@ from roketmonster.modules.imports.domain.models import ImportField
 from roketmonster.modules.imports.infrastructure.tabular_reader import (
     SecureTabularReader,
     TabularFileError,
+)
+from roketmonster.modules.imports.infrastructure.xlsx_template_writer import (
+    XlsxOrderTemplateWriter,
 )
 from roketmonster.modules.orders.infrastructure.orm import Base
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
@@ -76,9 +79,7 @@ class OrderImportTests(unittest.TestCase):
         self.assertEqual(validation.orders[0].grand_total, 24500)
 
     def test_commit_requires_confirmation_and_is_idempotent(self):
-        path = self._write_csv(
-            ["101;2026-08-06;Luis;luis@example.com;Taza;T-1;1;6500;pendiente"]
-        )
+        path = self._write_csv(["101;2026-08-06;Luis;luis@example.com;Taza;T-1;1;6500;pendiente"])
         validation = self.service.validate(path, mapping=MAPPING)
 
         with self.assertRaises(ImportConfirmationRequired):
@@ -136,10 +137,27 @@ class OrderImportTests(unittest.TestCase):
         self.assertTrue(validation.is_valid)
         self.assertEqual(self.repository.list()[0].source_order_id, "104")
 
+    def test_official_template_contains_all_columns_and_instructions(self):
+        path = XlsxOrderTemplateWriter().write(self.root / "plantilla")
+        workbook = load_workbook(path, read_only=True)
+
+        try:
+            self.assertEqual(workbook.sheetnames, ["Pedidos", "Instrucciones"])
+            headers = tuple(cell.value for cell in next(workbook["Pedidos"].iter_rows()))
+            mapping = self.service.suggest_mapping(headers)
+            self.assertEqual(len(headers), 14)
+            self.assertEqual(len(mapping), 14)
+            self.assertEqual(len(set(mapping.values())), 14)
+        finally:
+            workbook.close()
+
+    def test_suggested_mapping_never_reuses_a_column(self):
+        mapping = self.service.suggest_mapping(("Pedido", "Fecha", "Tienda", "Estado"))
+
+        self.assertEqual(len(mapping.values()), len(set(mapping.values())))
+
     def test_manual_order_uses_confirmation_and_same_repository(self):
-        path = self._write_csv(
-            ["105;2026-08-06;Sol;sol@example.com;Tarjeta;T-2;1;3000;confirmado"]
-        )
+        path = self._write_csv(["105;2026-08-06;Sol;sol@example.com;Tarjeta;T-2;1;3000;confirmado"])
         order = self.service.validate(path, mapping=MAPPING).orders[0]
         manual_service = ManualOrderService(self.repository)
 

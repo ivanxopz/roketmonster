@@ -18,3 +18,9 @@ class TabularReader(ABC):
     @abstractmethod
     def read(self, path: Path) -> TabularData:
         """Lee un archivo validado y devuelve encabezados con filas."""
+
+
+class OrderTemplateWriter(ABC):
+    @abstractmethod
+    def write(self, path: Path) -> Path:
+        """Crea la plantilla oficial de importación y devuelve su ruta."""

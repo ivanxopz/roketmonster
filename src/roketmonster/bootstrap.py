@@ -32,6 +32,9 @@ from roketmonster.modules.imports.application.services import (
     OrderImportService,
 )
 from roketmonster.modules.imports.infrastructure.tabular_reader import SecureTabularReader
+from roketmonster.modules.imports.infrastructure.xlsx_template_writer import (
+    XlsxOrderTemplateWriter,
+)
 from roketmonster.modules.onboarding.application.services import OnboardingService
 from roketmonster.modules.orders.application.services import OrderManagementService
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
@@ -127,12 +130,8 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         MercadoLibreAdapter(KeyringCredentialStore()), repository
     )
     shopify_sync = ShopifySyncService(ShopifyAdapter(KeyringCredentialStore()), repository)
-    tiendanube_sync = TiendanubeSyncService(
-        TiendanubeAdapter(KeyringCredentialStore()), repository
-    )
-    jumpseller_sync = JumpsellerSyncService(
-        JumpsellerAdapter(KeyringCredentialStore()), repository
-    )
+    tiendanube_sync = TiendanubeSyncService(TiendanubeAdapter(KeyringCredentialStore()), repository)
+    jumpseller_sync = JumpsellerSyncService(JumpsellerAdapter(KeyringCredentialStore()), repository)
     sync_hub = SyncHubService(
         {
             "WooCommerce": woocommerce_sync,
@@ -146,7 +145,7 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
     return ApplicationServices(
         engine=engine,
         orders=repository,
-        imports=OrderImportService(SecureTabularReader(), repository),
+        imports=OrderImportService(SecureTabularReader(), repository, XlsxOrderTemplateWriter()),
         manual_orders=ManualOrderService(repository),
         order_management=order_management,
         printing=PrintingService(

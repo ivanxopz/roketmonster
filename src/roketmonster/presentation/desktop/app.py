@@ -74,6 +74,7 @@ def main() -> int:
                 and not window.orders_page.table.isHidden()
                 and window.printing_page.printer_combo.count() == 0
                 and window.acceptDrops()
+                and window.import_page.template_button.isEnabled()
             )
             window.close()
             _write_smoke_result(

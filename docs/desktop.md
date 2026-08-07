@@ -4,7 +4,8 @@
 
 - **Pedidos:** tablero siempre visible con indicadores, filtros, productos, canal
   de origen y acceso a la ficha detallada de todas las fuentes.
-- **Importar archivo:** selección, vista previa, mapeo, validación y confirmación.
+- **Importar archivo:** plantilla descargable, arrastre, revisión automática,
+  configuración avanzada plegada y confirmación.
 - **Registro manual:** captura mínima de pedido, cliente y producto.
 
 ## Decisiones técnicas

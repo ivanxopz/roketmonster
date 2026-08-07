@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -78,9 +79,23 @@ class ImportPage(QWidget):
         file_card.setObjectName("card")
         file_layout = QVBoxLayout(file_card)
         file_layout.setContentsMargins(18, 16, 18, 16)
-        section = QLabel("1. Selecciona un archivo CSV o XLSX")
+        section = QLabel("1. Descarga o carga tus pedidos")
         section.setObjectName("sectionTitle")
         file_layout.addWidget(section)
+        template_help = QLabel(
+            "Recomendado: completa nuestra plantilla para que ROKETMONSTER reconozca "
+            "todo automáticamente. Cada fila corresponde a un producto vendido."
+        )
+        template_help.setWordWrap(True)
+        template_help.setObjectName("pageSubtitle")
+        file_layout.addWidget(template_help)
+        template_row = QHBoxLayout()
+        self.template_button = QPushButton("Descargar plantilla Excel")
+        self.template_button.setObjectName("secondaryButton")
+        self.template_button.clicked.connect(self._download_template)
+        template_row.addWidget(self.template_button)
+        template_row.addStretch()
+        file_layout.addLayout(template_row)
         self.drop_hint = QLabel(
             "ARRASTRA AQUÍ UN ARCHIVO CSV O XLSX\n"
             "También puedes soltarlo en cualquier parte de ROKETMONSTER"
@@ -119,20 +134,36 @@ class ImportPage(QWidget):
         preview_layout.addWidget(self.preview_table)
         layout.addWidget(preview_card)
 
-        mapping_card = QFrame()
-        mapping_card.setObjectName("card")
-        mapping_layout = QVBoxLayout(mapping_card)
+        self.mapping_card = QFrame()
+        self.mapping_card.setObjectName("card")
+        mapping_layout = QVBoxLayout(self.mapping_card)
         mapping_layout.setContentsMargins(18, 16, 18, 16)
-        mapping_title = QLabel("3. Asigna las columnas")
+        mapping_title = QLabel("3. Revisión automática de columnas")
         mapping_title.setObjectName("sectionTitle")
         mapping_layout.addWidget(mapping_title)
+        self.mapping_status = QLabel(
+            "Carga un archivo y ROKETMONSTER identificará sus columnas automáticamente."
+        )
+        self.mapping_status.setWordWrap(True)
+        self.mapping_status.setObjectName("pageSubtitle")
+        mapping_layout.addWidget(self.mapping_status)
+        self.advanced_button = QToolButton()
+        self.advanced_button.setText("Configurar columnas manualmente")
+        self.advanced_button.setCheckable(True)
+        self.advanced_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.advanced_button.setArrowType(Qt.ArrowType.RightArrow)
+        self.advanced_button.toggled.connect(self._toggle_advanced_mapping)
+        mapping_layout.addWidget(self.advanced_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.mapping_panel = QWidget()
+        advanced_layout = QVBoxLayout(self.mapping_panel)
+        advanced_layout.setContentsMargins(0, 8, 0, 0)
         mapping_help = QLabel(
-            "ROKETMONSTER propone equivalencias. Los campos con * son obligatorios; "
-            "también debes indicar precio unitario o total de línea."
+            "Solo necesitas esto si tu archivo usa nombres diferentes. Elige qué columna "
+            "contiene cada dato; los campos con * son obligatorios."
         )
         mapping_help.setWordWrap(True)
         mapping_help.setObjectName("pageSubtitle")
-        mapping_layout.addWidget(mapping_help)
+        advanced_layout.addWidget(mapping_help)
         grid = QGridLayout()
         grid.setHorizontalSpacing(18)
         grid.setVerticalSpacing(8)
@@ -152,8 +183,10 @@ class ImportPage(QWidget):
             self._mapping_inputs[field_name] = combo
             grid.addWidget(label, row, column_group * 2)
             grid.addWidget(combo, row, column_group * 2 + 1)
-        mapping_layout.addLayout(grid)
-        layout.addWidget(mapping_card)
+        advanced_layout.addLayout(grid)
+        self.mapping_panel.setVisible(False)
+        mapping_layout.addWidget(self.mapping_panel)
+        layout.addWidget(self.mapping_card)
 
         action_card = QFrame()
         action_card.setObjectName("card")
@@ -168,7 +201,7 @@ class ImportPage(QWidget):
         action_layout.addWidget(self.result_label)
         buttons = QHBoxLayout()
         buttons.addStretch()
-        self.validate_button = QPushButton("Validar archivo")
+        self.validate_button = QPushButton("Revisar nuevamente")
         self.validate_button.setObjectName("secondaryButton")
         self.validate_button.setEnabled(False)
         self.validate_button.clicked.connect(self.validate_file)
@@ -194,6 +227,26 @@ class ImportPage(QWidget):
         if file_name:
             self.load_file(Path(file_name))
 
+    def _download_template(self) -> None:
+        file_name, _ = QFileDialog.getSaveFileName(
+            self,
+            "Guardar plantilla de pedidos",
+            "Plantilla-pedidos-ROKETMONSTER.xlsx",
+            "Excel (*.xlsx)",
+        )
+        if not file_name:
+            return
+        try:
+            saved_path = self._service.create_template(Path(file_name))
+        except Exception as error:
+            QMessageBox.critical(self, "No se pudo crear la plantilla", str(error))
+            return
+        QMessageBox.information(
+            self,
+            "Plantilla descargada",
+            f"Plantilla guardada en:\n{saved_path}\n\nComplétala y arrástrala a ROKETMONSTER.",
+        )
+
     def load_file(self, path: Path) -> None:
         try:
             preview = self._service.preview(path)
@@ -214,7 +267,11 @@ class ImportPage(QWidget):
         self._populate_mapping(preview.headers, preview.suggested_mapping)
         self.validate_button.setEnabled(True)
         self.import_button.setEnabled(False)
-        self._show_result("Vista previa lista. Revisa las equivalencias y valida.", "warning")
+        self.mapping_status.setText(
+            "Columnas reconocidas. Revisaremos el archivo automáticamente; "
+            "no necesitas configurar nada."
+        )
+        self.validate_file()
 
     def _populate_preview(
         self,
@@ -252,10 +309,29 @@ class ImportPage(QWidget):
             combo.blockSignals(False)
 
     def _mapping_changed(self) -> None:
+        changed_combo = self.sender()
+        if isinstance(changed_combo, QComboBox) and changed_combo.currentData() is not None:
+            selected_header = changed_combo.currentData()
+            for combo in self._mapping_inputs.values():
+                if combo is not changed_combo and combo.currentData() == selected_header:
+                    combo.blockSignals(True)
+                    combo.setCurrentIndex(0)
+                    combo.blockSignals(False)
         self._validation = None
         self.import_button.setEnabled(False)
         if self._path:
-            self._show_result("El mapeo cambió. Valida nuevamente.", "warning")
+            self._show_result(
+                "Cambiaste la asignación de columnas. Presiona Revisar nuevamente.", "warning"
+            )
+
+    def _toggle_advanced_mapping(self, visible: bool) -> None:
+        self.mapping_panel.setVisible(visible)
+        self.advanced_button.setArrowType(
+            Qt.ArrowType.DownArrow if visible else Qt.ArrowType.RightArrow
+        )
+
+    def _show_advanced_mapping(self) -> None:
+        self.advanced_button.setChecked(True)
 
     def current_mapping(self) -> dict[ImportField, str]:
         return {
@@ -276,12 +352,16 @@ class ImportPage(QWidget):
         self._validation = validation
         if validation.issues:
             details = "\n".join(
-                f"Fila {issue.row_number}: {issue.message}"
-                if issue.row_number
-                else issue.message
+                f"Fila {issue.row_number}: {issue.message}" if issue.row_number else issue.message
                 for issue in validation.issues[:8]
             )
             self._show_result(details, "error")
+            if any(issue.row_number is None for issue in validation.issues):
+                self.mapping_status.setText(
+                    "No pudimos reconocer todas las columnas. Revisa únicamente los campos "
+                    "marcados con * en la configuración manual."
+                )
+                self._show_advanced_mapping()
             self.import_button.setEnabled(False)
             return
         duplicate_text = ""

@@ -2,10 +2,11 @@
 
 ## Flujo seguro
 
-1. Seleccionar un archivo `.csv` UTF-8 o `.xlsx` sin macros, o arrastrarlo sobre
-   cualquier parte de la ventana de ROKETMONSTER.
-2. Revisar encabezados, muestra de filas y mapeo sugerido.
-3. Corregir el mapeo y validar todas las filas.
+1. Descargar la plantilla oficial, completar una fila por producto y guardarla
+   como `.xlsx`; también puede usarse un `.csv` UTF-8 o `.xlsx` externo.
+2. Elegir el archivo o arrastrarlo sobre cualquier parte de ROKETMONSTER.
+3. Revisar la muestra y el resultado automático. El mapeo manual permanece
+   plegado y solo se utiliza si el archivo externo tiene nombres diferentes.
 4. Revisar errores y pedidos que ya existen.
 5. Confirmar para guardar el lote en una sola transacción.
 
@@ -21,6 +22,8 @@ de forma idempotente y conserva su trazabilidad.
 
 Correo, teléfono, SKU, moneda, estado, tienda y notas son opcionales. Varias filas
 con el mismo identificador y tienda se convierten en un pedido con varios productos.
+La plantilla contiene las 14 columnas admitidas y una hoja separada de instrucciones;
+sus encabezados coinciden exactamente con los utilizados para importar y exportar.
 
 ## Límites
 

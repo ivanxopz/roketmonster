@@ -30,7 +30,7 @@ Cada tecnología externa implementa un contrato reemplazable.
 
 ## Estado
 
-La Iteración 19 incorpora configuración segura, modelo universal, persistencia
+La Iteración 20 incorpora configuración segura, modelo universal, persistencia
 SQLite, interfaz de escritorio, trazabilidad, impresión con vista previa e
 importación de correos `.eml`, tanto locales como desde Gmail con OAuth y permiso
 de solo lectura. Outlook, Hotmail y Microsoft 365 utilizan el mismo flujo mediante
@@ -47,12 +47,14 @@ La central multicanal verifica las cinco plataformas en paralelo, consolida una
 vista previa y registra cada resultado sin permitir que un fallo detenga al resto.
 El inicio guiado permite elegir entre diez fuentes y abrir el módulo correcto sin
 duplicar configuraciones ni acceder a credenciales desde la interfaz central.
-La versión 0.2.2 agrega un paquete portable reproducible para Windows x64, con
+La versión 0.2.3 agrega un paquete portable reproducible para Windows x64, con
 icono propio, metadatos y datos persistentes fuera del ejecutable.
 El panel muestra siempre los pedidos de todas las fuentes, incluidos productos y
 canal; las impresoras locales solo se enumeran cuando el operador lo solicita.
 Los archivos CSV y XLSX pueden arrastrarse sobre cualquier parte de la ventana;
 la aplicación abre la vista previa y conserva la confirmación obligatoria.
+La importación incluye una plantilla Excel oficial, revisión automática y un
+mapeo manual plegado que solo aparece cuando el archivo externo lo necesita.
 
 ## Ejecutar la aplicación
 

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
 
 from roketmonster.bootstrap import build_services  # noqa: E402
 from roketmonster.config import AppSettings  # noqa: E402
@@ -53,17 +53,16 @@ class DesktopUiTests(unittest.TestCase):
     def test_csv_flow_previews_validates_and_saves(self):
         path = Path(self.temporary_directory.name) / "pedidos.csv"
         path.write_text(
-            "Pedido;Fecha;Cliente;Producto;Cantidad;Precio\n"
-            "UI-100;06/08/2026;Ana;Agenda;2;5000\n",
+            "Pedido;Fecha;Cliente;Producto;Cantidad;Precio\nUI-100;06/08/2026;Ana;Agenda;2;5000\n",
             encoding="utf-8",
         )
 
         self.window.load_tabular_file(path)
         self.assertEqual(self.window.stack.currentWidget(), self.window.import_page)
-        self.window.import_page.validate_file()
 
         self.assertEqual(self.window.import_page.preview_table.rowCount(), 1)
         self.assertTrue(self.window.import_page.import_button.isEnabled())
+        self.assertFalse(self.window.import_page.mapping_panel.isVisible())
         with patch.object(
             QMessageBox,
             "question",
@@ -74,6 +73,21 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.window.orders_page.table.rowCount(), 1)
         self.assertEqual(self.window.orders_page.table.item(0, 0).text(), "UI-100")
         self.assertEqual(self.window.orders_page.table.item(0, 3).text(), "Agenda ×2")
+
+    def test_template_download_creates_official_workbook(self):
+        path = Path(self.temporary_directory.name) / "mi-plantilla.xlsx"
+        with (
+            patch.object(
+                QFileDialog,
+                "getSaveFileName",
+                return_value=(str(path), "Excel (*.xlsx)"),
+            ),
+            patch.object(QMessageBox, "information") as information,
+        ):
+            self.window.import_page._download_template()
+
+        self.assertTrue(path.is_file())
+        information.assert_called_once()
 
     def test_manual_flow_builds_and_saves_order(self):
         page = self.window.manual_page
@@ -118,11 +132,14 @@ class DesktopUiTests(unittest.TestCase):
 
         dialog = OrderDetailDialog(self.services.order_management, reference)
         dialog.status_combo.setCurrentIndex(dialog.status_combo.findData(OrderStatus.PREPARING))
-        with patch.object(
-            QMessageBox,
-            "question",
-            return_value=QMessageBox.StandardButton.Yes,
-        ), patch.object(QMessageBox, "critical") as critical:
+        with (
+            patch.object(
+                QMessageBox,
+                "question",
+                return_value=QMessageBox.StandardButton.Yes,
+            ),
+            patch.object(QMessageBox, "critical") as critical,
+        ):
             dialog.change_status()
 
         critical.assert_not_called()
