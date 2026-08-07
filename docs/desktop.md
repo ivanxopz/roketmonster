@@ -16,3 +16,5 @@ aplica Alembic antes de mostrar la ventana; al cerrar libera explícitamente SQL
 
 Los mensajes de confirmación protegen toda escritura iniciada desde la interfaz.
 Los datos permanecen locales mientras no se configure un conector externo.
+El panel carga hasta 1.000 filas con señales y repintado suspendidos; evita el
+autoajuste por contenido y conserva Cliente y Productos como columnas elásticas.

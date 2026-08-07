@@ -150,16 +150,22 @@ class OrdersPage(QWidget):
             ]
         )
         self.table.setAlternatingRowColors(True)
+        self.table.setWordWrap(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
-        self.table.verticalHeader().setVisible(False)
+        vertical_header = self.table.verticalHeader()
+        vertical_header.setVisible(False)
+        vertical_header.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        vertical_header.setDefaultSectionSize(32)
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.table.cellDoubleClicked.connect(lambda _row, _column: self.open_selected())
         header_view = self.table.horizontalHeader()
-        header_view.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        header_view.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header_view.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         header_view.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        for column, width in {0: 125, 1: 135, 4: 115, 5: 75, 6: 115, 7: 105}.items():
+            self.table.setColumnWidth(column, width)
         self.table.setMinimumHeight(300)
         layout.addWidget(self.table, 1)
 
@@ -177,33 +183,39 @@ class OrdersPage(QWidget):
             if metric_status is not None:
                 label.setText(str(metrics.by_status.get(metric_status, 0)))
 
-        self.table.clearContents()
-        self.table.setRowCount(len(orders))
         self.empty_label.setVisible(not orders)
         self.result_count.setText(f"{len(orders)} pedidos visibles")
         self.detail_button.setEnabled(False)
-        for row_index, order in enumerate(orders):
-            products = " · ".join(
-                f"{item.name} ×{item.quantity}" for item in order.items[:3]
-            )
-            if len(order.items) > 3:
-                products = f"{products} · +{len(order.items) - 3}"
-            values = (
-                order.source_order_id,
-                order.placed_at.strftime("%d/%m/%Y %H:%M"),
-                order.customer.name,
-                products,
-                STATUS_NAMES[order.status],
-                str(sum(item.quantity for item in order.items)),
-                f"{order.currency} {order.grand_total:,.0f}".replace(",", "."),
-                order.source,
-            )
-            reference = [order.source, order.source_order_id, order.store_id]
-            for column_index, value in enumerate(values):
-                item = QTableWidgetItem(value)
-                if column_index == 0:
-                    item.setData(Qt.ItemDataRole.UserRole, reference)
-                self.table.setItem(row_index, column_index, item)
+        previous_signal_state = self.table.blockSignals(True)
+        previous_update_state = self.table.updatesEnabled()
+        self.table.setUpdatesEnabled(False)
+        try:
+            self.table.clearContents()
+            self.table.setRowCount(len(orders))
+            for row_index, order in enumerate(orders):
+                products = " · ".join(f"{item.name} ×{item.quantity}" for item in order.items[:3])
+                if len(order.items) > 3:
+                    products = f"{products} · +{len(order.items) - 3}"
+                values = (
+                    order.source_order_id,
+                    order.placed_at.strftime("%d/%m/%Y %H:%M"),
+                    order.customer.name,
+                    products,
+                    STATUS_NAMES[order.status],
+                    str(sum(item.quantity for item in order.items)),
+                    f"{order.currency} {order.grand_total:,.0f}".replace(",", "."),
+                    order.source,
+                )
+                reference = [order.source, order.source_order_id, order.store_id]
+                for column_index, value in enumerate(values):
+                    item = QTableWidgetItem(value)
+                    if column_index == 0:
+                        item.setData(Qt.ItemDataRole.UserRole, reference)
+                    self.table.setItem(row_index, column_index, item)
+        finally:
+            self.table.blockSignals(previous_signal_state)
+            self.table.setUpdatesEnabled(previous_update_state)
+        self.table.viewport().update()
 
     def clear_filters(self) -> None:
         self.search_input.clear()

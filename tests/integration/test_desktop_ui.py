@@ -7,7 +7,12 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QFileDialog,
+    QHeaderView,
+    QMessageBox,
+)
 
 from roketmonster.bootstrap import build_services  # noqa: E402
 from roketmonster.config import AppSettings  # noqa: E402
@@ -41,6 +46,12 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.window.orders_page.table.columnCount(), 8)
         self.assertFalse(self.window.orders_page.table.isHidden())
         self.assertFalse(self.window.orders_page.empty_label.isHidden())
+        orders_header = self.window.orders_page.table.horizontalHeader()
+        self.assertEqual(orders_header.sectionResizeMode(0), QHeaderView.ResizeMode.Interactive)
+        self.assertEqual(orders_header.sectionResizeMode(2), QHeaderView.ResizeMode.Stretch)
+        self.assertEqual(orders_header.sectionResizeMode(3), QHeaderView.ResizeMode.Stretch)
+        self.assertFalse(self.window.orders_page.table.wordWrap())
+        self.assertTrue(self.window.orders_page.table.updatesEnabled())
         self.assertEqual(self.window.stack.currentWidget(), self.window.sync_hub_page)
         self.assertEqual(self.window.sync_hub_page.route_combo.count(), 10)
 
