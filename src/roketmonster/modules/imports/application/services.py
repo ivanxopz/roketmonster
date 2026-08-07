@@ -179,16 +179,7 @@ class OrderImportService:
                 issues.append(ImportIssue(row_number=row_number, message=str(error)))
 
         orders = [self._build_order(source, draft) for draft in drafts.values()]
-        existing_order_ids = [
-            order.source_order_id
-            for order in orders
-            if self._repository.get(
-                source=order.source,
-                source_order_id=order.source_order_id,
-                store_id=order.store_id,
-            )
-            is not None
-        ]
+        existing_order_ids = self._repository.existing_order_ids(orders)
         return ImportValidation(
             source_rows=len(data.rows),
             orders=orders,

@@ -33,6 +33,9 @@ def _store_id(value: str | None) -> str:
     return value or "default"
 
 
+EXISTENCE_BATCH_SIZE = 500
+
+
 class SqliteOrderRepository(OrderRepository):
     def __init__(self, session_factory: sessionmaker[Session]):
         self._session_factory = session_factory
@@ -118,6 +121,33 @@ class SqliteOrderRepository(OrderRepository):
 
             session.flush()
             return [record.id for record in records]
+
+    def existing_order_ids(self, orders: list[SalesOrder]) -> list[str]:
+        groups: dict[tuple[str, str], list[str]] = defaultdict(list)
+        for order in orders:
+            groups[(order.source, _store_id(order.store_id))].append(order.source_order_id)
+
+        existing: set[tuple[str, str, str]] = set()
+        with self._session_factory() as session:
+            for (source, store_id), order_ids in groups.items():
+                unique_ids = list(dict.fromkeys(order_ids))
+                for start in range(0, len(unique_ids), EXISTENCE_BATCH_SIZE):
+                    batch = unique_ids[start : start + EXISTENCE_BATCH_SIZE]
+                    statement = select(OrderRecord.source_order_id).where(
+                        OrderRecord.source_key == source,
+                        OrderRecord.store_id == store_id,
+                        OrderRecord.source_order_id.in_(batch),
+                    )
+                    existing.update(
+                        (source, store_id, source_order_id)
+                        for source_order_id in session.scalars(statement)
+                    )
+
+        return [
+            order.source_order_id
+            for order in orders
+            if (order.source, _store_id(order.store_id), order.source_order_id) in existing
+        ]
 
     @staticmethod
     def _find_many_records(

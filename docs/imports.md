@@ -13,6 +13,8 @@
 La confirmación se ejecuta fuera del hilo visual y muestra una barra de actividad.
 Los controles se bloquean durante la operación para impedir envíos duplicados, pero
 la ventana continúa respondiendo.
+La validación consulta pedidos existentes en bloques de hasta 500 por tienda y
+canal; no carga clientes, productos ni documentos para comprobar una identidad.
 
 Si existe un error, no se guarda ningún pedido. Un pedido existente se actualiza
 de forma idempotente y conserva su trazabilidad.

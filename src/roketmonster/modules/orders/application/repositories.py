@@ -20,6 +20,10 @@ class OrderRepository(ABC):
         """Guarda un lote completo en una única transacción."""
 
     @abstractmethod
+    def existing_order_ids(self, orders: list[SalesOrder]) -> list[str]:
+        """Devuelve las identidades ya guardadas sin consultar pedido por pedido."""
+
+    @abstractmethod
     def get(
         self,
         *,

@@ -45,16 +45,7 @@ class SalesChannelSyncService:
 
     def preview(self, *, cursor: str | None = None) -> ChannelPreview:
         page = asyncio.run(self._adapter.fetch_orders(cursor=cursor))
-        existing = [
-            order.source_order_id
-            for order in page.orders
-            if self._repository.get(
-                source=order.source,
-                source_order_id=order.source_order_id,
-                store_id=order.store_id,
-            )
-            is not None
-        ]
+        existing = self._repository.existing_order_ids(page.orders)
         return ChannelPreview(
             channel_name=self._adapter.channel_name,
             orders=page.orders,

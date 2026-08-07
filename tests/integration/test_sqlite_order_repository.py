@@ -2,6 +2,8 @@ import unittest
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from sqlalchemy import event
+
 from roketmonster.infrastructure.database import create_database_engine, create_session_factory
 from roketmonster.modules.orders.application.services import (
     OrderChangeConfirmationRequired,
@@ -178,6 +180,37 @@ class SqliteOrderRepositoryTests(unittest.TestCase):
         self.assertEqual(first_ids, second_ids)
         self.assertEqual(len(set(first_ids)), 250)
         self.assertEqual(len(self.repository.list(limit=1000)), 250)
+
+    def test_existing_order_ids_uses_batches_of_five_hundred(self):
+        orders = [
+            order_fixture().model_copy(
+                update={
+                    "source_order_id": f"EXISTS-{index:04d}",
+                    "customer": Customer(
+                        name=f"Cliente {index}", email=f"exists{index}@example.com"
+                    ),
+                }
+            )
+            for index in range(501)
+        ]
+        self.repository.save_many(orders)
+        missing = order_fixture().model_copy(update={"source_order_id": "MISSING"})
+        selects: list[str] = []
+
+        def count_order_selects(
+            _connection, _cursor, statement, _parameters, _context, _executemany
+        ) -> None:
+            if "SELECT orders.source_order_id" in statement:
+                selects.append(statement)
+
+        event.listen(self.engine, "before_cursor_execute", count_order_selects)
+        try:
+            existing = self.repository.existing_order_ids([*orders, missing])
+        finally:
+            event.remove(self.engine, "before_cursor_execute", count_order_selects)
+
+        self.assertEqual(existing, [order.source_order_id for order in orders])
+        self.assertEqual(len(selects), 2)
 
     def test_management_requires_confirmation_and_audits_details(self):
         self.repository.save(order_fixture())
