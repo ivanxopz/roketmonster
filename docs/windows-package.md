@@ -1,6 +1,6 @@
 # Paquete Windows
 
-ROKETMONSTER 0.2.3 se distribuye como una carpeta portable de Windows x64. El
+ROKETMONSTER 0.2.4 se distribuye como una carpeta portable de Windows x64. El
 usuario no necesita instalar Python, pero debe conservar juntos el ejecutable y
 la carpeta `_internal`.
 
@@ -15,7 +15,7 @@ Desde PowerShell, con el entorno virtual preparado:
 ```
 
 El primer script genera `dist\ROKETMONSTER\ROKETMONSTER.exe` y el archivo
-`output\ROKETMONSTER-0.2.3-windows-x64.zip`. El segundo inicia el ejecutable sin
+`output\ROKETMONSTER-0.2.4-windows-x64.zip`. El segundo inicia el ejecutable sin
 interacción, aplica las migraciones sobre una base nueva y comprueba la interfaz.
 La construcción también genera un archivo `.sha256` para verificar la integridad.
 

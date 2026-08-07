@@ -159,6 +159,26 @@ class SqliteOrderRepositoryTests(unittest.TestCase):
         self.assertEqual(metrics[OrderStatus.CONFIRMED], 1)
         self.assertEqual(metrics[OrderStatus.PREPARING], 1)
 
+    def test_large_batch_is_idempotent_and_preserves_identifiers(self):
+        orders = [
+            order_fixture().model_copy(
+                update={
+                    "source_order_id": f"BATCH-{index:04d}",
+                    "customer": Customer(
+                        name=f"Cliente {index}", email=f"cliente{index}@example.com"
+                    ),
+                }
+            )
+            for index in range(250)
+        ]
+
+        first_ids = self.repository.save_many(orders)
+        second_ids = self.repository.save_many(orders)
+
+        self.assertEqual(first_ids, second_ids)
+        self.assertEqual(len(set(first_ids)), 250)
+        self.assertEqual(len(self.repository.list(limit=1000)), 250)
+
     def test_management_requires_confirmation_and_audits_details(self):
         self.repository.save(order_fixture())
         reference = OrderReference("shopify", "ORDER-100", "STORE-1")

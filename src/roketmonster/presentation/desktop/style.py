@@ -58,4 +58,9 @@ QLabel#dropZone {
     color: #4d3bd0; background: #f0edff; border: 2px dashed #9b8df8;
     border-radius: 10px; padding: 12px; font-weight: 700;
 }
+QProgressBar {
+    background: #ece9ff; border: none; border-radius: 4px; min-height: 8px;
+    max-height: 8px;
+}
+QProgressBar::chunk { background: #6c55f7; border-radius: 4px; }
 """

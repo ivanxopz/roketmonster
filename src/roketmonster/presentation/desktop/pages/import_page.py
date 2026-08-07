@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -46,8 +47,29 @@ FIELD_NAMES = {
 }
 
 
+class _ImportWorker(QObject):
+    succeeded = Signal(object)
+    failed = Signal(str)
+    finished = Signal()
+
+    def __init__(self, service: OrderImportService, validation: ImportValidation):
+        super().__init__()
+        self._service = service
+        self._validation = validation
+
+    @Slot()
+    def run(self) -> None:
+        try:
+            self.succeeded.emit(self._service.commit(self._validation, confirmed=True))
+        except Exception as error:
+            self.failed.emit(str(error))
+        finally:
+            self.finished.emit()
+
+
 class ImportPage(QWidget):
     imported = Signal()
+    operation_finished = Signal()
 
     def __init__(self, service: OrderImportService):
         super().__init__()
@@ -55,6 +77,8 @@ class ImportPage(QWidget):
         self._path: Path | None = None
         self._validation: ImportValidation | None = None
         self._mapping_inputs: dict[ImportField, QComboBox] = {}
+        self._threads: set[QThread] = set()
+        self._workers: set[_ImportWorker] = set()
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -108,11 +132,11 @@ class ImportPage(QWidget):
         self.path_input = QLineEdit()
         self.path_input.setReadOnly(True)
         self.path_input.setPlaceholderText("Ningún archivo seleccionado")
-        select_button = QPushButton("Elegir archivo")
-        select_button.setObjectName("primaryButton")
-        select_button.clicked.connect(self._choose_file)
+        self.select_button = QPushButton("Elegir archivo")
+        self.select_button.setObjectName("primaryButton")
+        self.select_button.clicked.connect(self._choose_file)
         file_row.addWidget(self.path_input, 1)
-        file_row.addWidget(select_button)
+        file_row.addWidget(self.select_button)
         file_layout.addLayout(file_row)
         self.file_summary = QLabel("")
         self.file_summary.setObjectName("pageSubtitle")
@@ -199,6 +223,11 @@ class ImportPage(QWidget):
         self.result_label.setWordWrap(True)
         self.result_label.setObjectName("warning")
         action_layout.addWidget(self.result_label)
+        self.import_progress = QProgressBar()
+        self.import_progress.setRange(0, 0)
+        self.import_progress.setTextVisible(False)
+        self.import_progress.setVisible(False)
+        action_layout.addWidget(self.import_progress)
         buttons = QHBoxLayout()
         buttons.addStretch()
         self.validate_button = QPushButton("Revisar nuevamente")
@@ -387,17 +416,58 @@ class ImportPage(QWidget):
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
-        try:
-            identifiers = self._service.commit(self._validation, confirmed=True)
-        except Exception as error:
-            self._show_result(str(error), "error")
-            return
+        self._set_busy(True)
+        self._show_result(
+            f"Guardando {len(self._validation.orders)} pedidos. "
+            "ROKETMONSTER seguirá respondiendo mientras termina.",
+            "warning",
+        )
+        thread = QThread(self)
+        worker = _ImportWorker(self._service, self._validation)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.succeeded.connect(self._import_succeeded)
+        worker.failed.connect(self._import_failed)
+        worker.finished.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        worker.finished.connect(lambda: self._workers.discard(worker))
+        thread.finished.connect(lambda: self._thread_finished(thread))
+        self._threads.add(thread)
+        self._workers.add(worker)
+        thread.start()
+
+    def _import_succeeded(self, result: object) -> None:
+        identifiers = result if isinstance(result, list) else []
+        self._validation = None
         self.import_button.setEnabled(False)
         self._show_result(
             f"Importación terminada: {len(identifiers)} pedidos guardados.",
             "success",
         )
         self.imported.emit()
+
+    def _import_failed(self, message: str) -> None:
+        self._show_result(f"No se guardó ningún pedido: {message}", "error")
+        self.import_button.setEnabled(True)
+
+    def _thread_finished(self, thread: QThread) -> None:
+        self._threads.discard(thread)
+        thread.deleteLater()
+        self._set_busy(False)
+        self.operation_finished.emit()
+
+    def _set_busy(self, busy: bool) -> None:
+        self.import_progress.setVisible(busy)
+        self.import_button.setText("Importando…" if busy else "Confirmar importación")
+        self.import_button.setEnabled(not busy and self._validation is not None)
+        self.validate_button.setEnabled(not busy and self._path is not None)
+        self.select_button.setEnabled(not busy)
+        self.template_button.setEnabled(not busy)
+        self.advanced_button.setEnabled(not busy)
+
+    @property
+    def has_active_operations(self) -> bool:
+        return bool(self._threads)
 
     def _show_result(self, message: str, state: str) -> None:
         self.result_label.setText(message)

@@ -1,5 +1,6 @@
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -63,6 +64,8 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.window.import_page.preview_table.rowCount(), 1)
         self.assertTrue(self.window.import_page.import_button.isEnabled())
         self.assertFalse(self.window.import_page.mapping_panel.isVisible())
+        imported: list[bool] = []
+        self.window.import_page.imported.connect(lambda: imported.append(True))
         with patch.object(
             QMessageBox,
             "question",
@@ -70,6 +73,11 @@ class DesktopUiTests(unittest.TestCase):
         ):
             self.window.import_page.commit_import()
 
+        deadline = time.monotonic() + 10
+        while self.window.import_page.has_active_operations and time.monotonic() < deadline:
+            QApplication.processEvents()
+        self.assertFalse(self.window.import_page.has_active_operations)
+        self.assertEqual(imported, [True])
         self.assertEqual(self.window.orders_page.table.rowCount(), 1)
         self.assertEqual(self.window.orders_page.table.item(0, 0).text(), "UI-100")
         self.assertEqual(self.window.orders_page.table.item(0, 3).text(), "Agenda ×2")

@@ -192,7 +192,6 @@ class MainWindow(QMainWindow):
             self.outlook_page.refresh_orders()
 
     def _order_saved(self) -> None:
-        self.orders_page.refresh()
         self.show_page(0)
 
     def _open_onboarding_route(self, key: str) -> None:
@@ -202,11 +201,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _local_drop_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:
-        return [
-            Path(url.toLocalFile())
-            for url in event.mimeData().urls()
-            if url.isLocalFile()
-        ]
+        return [Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile()]
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802
         try:
@@ -232,7 +227,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         if (
-            self.gmail_page.has_active_operations
+            self.import_page.has_active_operations
+            or self.gmail_page.has_active_operations
             or self.outlook_page.has_active_operations
             or self.woocommerce_page.has_active_operations
             or self.mercadolibre_page.has_active_operations

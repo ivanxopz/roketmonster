@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+from collections import defaultdict
 from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
@@ -42,7 +43,123 @@ class SqliteOrderRepository(OrderRepository):
 
     def save_many(self, orders: list[SalesOrder]) -> list[int]:
         with self._session_factory.begin() as session:
-            return [self._save(session, order) for order in orders]
+            existing = self._find_many_records(session, orders)
+            customers = self._find_many_customers(session, orders)
+            for source in {order.source for order in orders}:
+                self._ensure_source(session, source)
+
+            records: list[OrderRecord] = []
+            for order in orders:
+                key = (order.source, _store_id(order.store_id), order.source_order_id)
+                record = existing.get(key)
+                if record is None:
+                    email = order.customer.email.lower() if order.customer.email else None
+                    customer = customers.get(email) if email else None
+                    if customer is None:
+                        customer = CustomerRecord(
+                            name=order.customer.name,
+                            email=email,
+                            phone=order.customer.phone,
+                        )
+                        session.add(customer)
+                        if email:
+                            customers[email] = customer
+                    else:
+                        self._update_customer(customer, order.customer)
+                    record = OrderRecord(
+                        source_key=order.source,
+                        store_id=_store_id(order.store_id),
+                        source_order_id=order.source_order_id,
+                        customer=customer,
+                        status=order.status.value,
+                        placed_at=order.placed_at,
+                        currency=order.currency,
+                        subtotal=order.subtotal,
+                        shipping_total=order.shipping_total,
+                        discount_total=order.discount_total,
+                        grand_total=order.grand_total,
+                        notes=order.notes,
+                    )
+                    record.events.append(
+                        OrderEventRecord(
+                            event_type="order_created",
+                            occurred_at=datetime.now(UTC),
+                            new_status=order.status.value,
+                        )
+                    )
+                    session.add(record)
+                    existing[key] = record
+                else:
+                    previous_status = record.status
+                    details_changed = self._details_changed(record, order)
+                    self._update_customer(record.customer, order.customer)
+                    self._update_order(record, order)
+                    if previous_status != order.status.value:
+                        record.events.append(
+                            OrderEventRecord(
+                                event_type="status_changed",
+                                occurred_at=datetime.now(UTC),
+                                previous_status=previous_status,
+                                new_status=order.status.value,
+                                message="Estado actualizado durante sincronización.",
+                            )
+                        )
+                    if details_changed:
+                        record.events.append(
+                            OrderEventRecord(
+                                event_type="details_updated",
+                                occurred_at=datetime.now(UTC),
+                                message="Datos del pedido actualizados.",
+                            )
+                        )
+                record.items = [self._item_record(item) for item in order.items]
+                record.documents = [self._document_record(document) for document in order.documents]
+                records.append(record)
+
+            session.flush()
+            return [record.id for record in records]
+
+    @staticmethod
+    def _find_many_records(
+        session: Session, orders: list[SalesOrder]
+    ) -> dict[tuple[str, str, str], OrderRecord]:
+        groups: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for order in orders:
+            groups[(order.source, _store_id(order.store_id))].add(order.source_order_id)
+        records: dict[tuple[str, str, str], OrderRecord] = {}
+        for (source, store_id), order_ids in groups.items():
+            statement = (
+                select(OrderRecord)
+                .where(
+                    OrderRecord.source_key == source,
+                    OrderRecord.store_id == store_id,
+                    OrderRecord.source_order_id.in_(order_ids),
+                )
+                .options(
+                    selectinload(OrderRecord.customer),
+                    selectinload(OrderRecord.items),
+                    selectinload(OrderRecord.documents),
+                )
+            )
+            for record in session.scalars(statement):
+                records[(record.source_key, record.store_id, record.source_order_id)] = record
+        return records
+
+    @staticmethod
+    def _find_many_customers(
+        session: Session, orders: list[SalesOrder]
+    ) -> dict[str, CustomerRecord]:
+        emails = {
+            order.customer.email.lower() for order in orders if order.customer.email is not None
+        }
+        if not emails:
+            return {}
+        statement = select(CustomerRecord).where(CustomerRecord.email.in_(emails))
+        return {
+            record.email: record
+            for record in session.scalars(statement)
+            if record.email is not None
+        }
 
     def _save(self, session: Session, order: SalesOrder) -> int:
         record = self._find_record(
@@ -362,9 +479,8 @@ class SqliteOrderRepository(OrderRepository):
         ]
         return (
             record.customer.name != order.customer.name
-            or record.customer.email != (
-                order.customer.email.lower() if order.customer.email else None
-            )
+            or record.customer.email
+            != (order.customer.email.lower() if order.customer.email else None)
             or record.customer.phone != order.customer.phone
             or record.currency != order.currency
             or record.subtotal != order.subtotal

@@ -10,6 +10,10 @@
 4. Revisar errores y pedidos que ya existen.
 5. Confirmar para guardar el lote en una sola transacción.
 
+La confirmación se ejecuta fuera del hilo visual y muestra una barra de actividad.
+Los controles se bloquean durante la operación para impedir envíos duplicados, pero
+la ventana continúa respondiendo.
+
 Si existe un error, no se guarda ningún pedido. Un pedido existente se actualiza
 de forma idempotente y conserva su trazabilidad.
 
