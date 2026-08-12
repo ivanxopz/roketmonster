@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
-from roketmonster.modules.orders.application.repositories import OrderRepository
+from roketmonster.modules.orders.application.repositories import (
+    OrderArchiveWriter,
+    OrderRepository,
+)
 from roketmonster.modules.orders.domain.models import (
     Customer,
     OrderEvent,
@@ -21,6 +26,10 @@ class OrderNotFoundError(LookupError):
     """La identidad externa no corresponde a un pedido registrado."""
 
 
+class OrderArchiveConfirmationRequired(RuntimeError):
+    """El retiro masivo requiere una confirmación explícita."""
+
+
 @dataclass(frozen=True)
 class OrderReference:
     source: str
@@ -32,6 +41,53 @@ class OrderReference:
 class OrderMetrics:
     total: int
     by_status: dict[OrderStatus, int]
+
+
+@dataclass(frozen=True)
+class OrderArchiveResult:
+    path: Path
+    order_count: int
+    oldest_order_at: datetime
+    archived_at: datetime
+
+
+class OrderArchivingService:
+    def __init__(
+        self,
+        repository: OrderRepository,
+        writer: OrderArchiveWriter,
+        directory: Path,
+    ):
+        self._repository = repository
+        self._writer = writer
+        self._directory = directory
+
+    def archive(
+        self,
+        orders: list[SalesOrder],
+        *,
+        confirmed: bool = False,
+        archived_at: datetime | None = None,
+    ) -> OrderArchiveResult:
+        if not confirmed:
+            raise OrderArchiveConfirmationRequired("Confirme el retiro masivo de pedidos.")
+        unique_orders = list({order.deduplication_key: order for order in orders}.values())
+        if not unique_orders:
+            raise ValueError("No hay pedidos visibles para archivar.")
+        timestamp = archived_at or datetime.now(UTC)
+        oldest = min(order.placed_at for order in unique_orders)
+        path = self._writer.write(
+            unique_orders,
+            archived_at=timestamp,
+            directory=self._directory,
+        )
+        archived_count = self._repository.archive_many(unique_orders, archived_at=timestamp)
+        return OrderArchiveResult(
+            path=path,
+            order_count=archived_count,
+            oldest_order_at=oldest,
+            archived_at=timestamp,
+        )
 
 
 class OrderManagementService:

@@ -44,8 +44,6 @@ class CustomerRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
-
-
 class OrderRecord(Base):
     __tablename__ = "orders"
     __table_args__ = (
@@ -70,6 +68,9 @@ class OrderRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
     )
 
     customer: Mapped[CustomerRecord] = relationship()

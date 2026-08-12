@@ -37,6 +37,12 @@ QPushButton#secondaryButton {
     border-radius: 8px; padding: 8px 15px; font-weight: 700;
 }
 QPushButton#secondaryButton:hover { background: #f0edff; }
+QPushButton#dangerButton {
+    background: white; color: #b42318; border: 1px solid #e6a09a;
+    border-radius: 8px; padding: 8px 15px; font-weight: 700;
+}
+QPushButton#dangerButton:hover { background: #ffebe9; }
+QPushButton#dangerButton:disabled { color: #9da5b4; border-color: #d9ddea; }
 QTableWidget {
     background: white; alternate-background-color: #fafaff; border: 1px solid #e2e5ef;
     border-radius: 9px; gridline-color: #eceef5; selection-background-color: #e8e4ff;

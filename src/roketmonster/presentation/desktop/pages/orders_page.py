@@ -19,10 +19,11 @@ from PySide6.QtWidgets import (
 )
 
 from roketmonster.modules.orders.application.services import (
+    OrderArchivingService,
     OrderManagementService,
     OrderReference,
 )
-from roketmonster.modules.orders.domain.models import OrderStatus
+from roketmonster.modules.orders.domain.models import OrderStatus, SalesOrder
 from roketmonster.presentation.desktop.labels import STATUS_NAMES
 from roketmonster.presentation.desktop.order_detail import OrderDetailDialog
 
@@ -36,9 +37,15 @@ METRICS = (
 
 
 class OrdersPage(QWidget):
-    def __init__(self, service: OrderManagementService):
+    def __init__(
+        self,
+        service: OrderManagementService,
+        archive_service: OrderArchivingService,
+    ):
         super().__init__()
         self._service = service
+        self._archive_service = archive_service
+        self._visible_orders: list[SalesOrder] = []
         self._metric_labels: dict[OrderStatus | None, QLabel] = {}
         self._build_ui()
         self.refresh()
@@ -111,10 +118,18 @@ class OrdersPage(QWidget):
         clear_button = QPushButton("Limpiar")
         clear_button.setObjectName("secondaryButton")
         clear_button.clicked.connect(self.clear_filters)
+        self.archive_button = QPushButton("Sacar de la vista")
+        self.archive_button.setObjectName("dangerButton")
+        self.archive_button.setToolTip(
+            "Primero elija un estado; se creará un Excel antes de retirar los pedidos."
+        )
+        self.archive_button.setEnabled(False)
+        self.archive_button.clicked.connect(self.archive_visible_orders)
         filter_layout.addWidget(self.search_input, 1)
         filter_layout.addWidget(self.status_filter)
         filter_layout.addWidget(search_button)
         filter_layout.addWidget(clear_button)
+        filter_layout.addWidget(self.archive_button)
         layout.addWidget(filters)
 
         list_header = QHBoxLayout()
@@ -178,6 +193,7 @@ class OrdersPage(QWidget):
             status=status,
             limit=1000,
         )
+        self._visible_orders = orders
         metrics = self._service.metrics()
         self._metric_labels[None].setText(str(metrics.total))
         for metric_status, label in self._metric_labels.items():
@@ -187,6 +203,11 @@ class OrdersPage(QWidget):
         self.empty_label.setVisible(not orders)
         self.result_count.setText(f"{len(orders)} pedidos visibles")
         self.detail_button.setEnabled(False)
+        can_archive = status is not None and bool(orders)
+        self.archive_button.setEnabled(can_archive)
+        self.archive_button.setText(
+            f"Sacar {len(orders)} de la vista" if can_archive else "Sacar de la vista"
+        )
         previous_signal_state = self.table.blockSignals(True)
         previous_update_state = self.table.updatesEnabled()
         self.table.setUpdatesEnabled(False)
@@ -225,6 +246,50 @@ class OrdersPage(QWidget):
             self.table.blockSignals(previous_signal_state)
             self.table.setUpdatesEnabled(previous_update_state)
         self.table.viewport().update()
+
+    def archive_visible_orders(self) -> None:
+        raw_status = self.status_filter.currentData()
+        if not raw_status or not self._visible_orders:
+            QMessageBox.information(
+                self,
+                "Seleccione un estado",
+                "Elija un estado específico y revise los pedidos antes de retirarlos.",
+            )
+            return
+        status = OrderStatus(raw_status)
+        count = len(self._visible_orders)
+        answer = QMessageBox.question(
+            self,
+            "Respaldar y sacar pedidos de la vista",
+            (
+                f"Se crearán un Excel y una carpeta de respaldo para {count} pedido(s) "
+                f"en estado {STATUS_NAMES[status]}. Después se retirarán del panel, "
+                "pero permanecerán archivados en la base local.\n\n¿Desea continuar?"
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        self.archive_button.setEnabled(False)
+        try:
+            result = self._archive_service.archive(
+                list(self._visible_orders),
+                confirmed=True,
+            )
+        except Exception as error:
+            QMessageBox.critical(self, "No fue posible archivar los pedidos", str(error))
+            self.refresh()
+            return
+        self.refresh()
+        QMessageBox.information(
+            self,
+            "Pedidos respaldados",
+            (
+                f"Se retiraron {result.order_count} pedido(s) del panel.\n\n"
+                f"Excel creado en:\n{result.path}"
+            ),
+        )
 
     def _status_selector(
         self,

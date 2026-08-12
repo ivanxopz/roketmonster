@@ -15,4 +15,5 @@ EVENT_NAMES = {
     "order_created": "Pedido creado",
     "status_changed": "Estado actualizado",
     "details_updated": "Datos editados",
+    "order_archived": "Pedido archivado",
 }

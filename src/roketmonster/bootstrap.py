@@ -36,8 +36,12 @@ from roketmonster.modules.imports.infrastructure.xlsx_template_writer import (
     XlsxOrderTemplateWriter,
 )
 from roketmonster.modules.onboarding.application.services import OnboardingService
-from roketmonster.modules.orders.application.services import OrderManagementService
+from roketmonster.modules.orders.application.services import (
+    OrderArchivingService,
+    OrderManagementService,
+)
 from roketmonster.modules.orders.infrastructure.sqlite_repository import SqliteOrderRepository
+from roketmonster.modules.orders.infrastructure.xlsx_archive_writer import XlsxOrderArchiveWriter
 from roketmonster.modules.printing.application.services import PrintingService
 from roketmonster.modules.printing.infrastructure.pdf_renderer import ReportLabOrderRenderer
 from roketmonster.modules.printing.infrastructure.qt_printer import QtPrinterGateway
@@ -73,6 +77,7 @@ class ApplicationServices:
     imports: OrderImportService
     manual_orders: ManualOrderService
     order_management: OrderManagementService
+    order_archiving: OrderArchivingService
     printing: PrintingService
     email_ingestion: EmailIngestionService
     gmail_sync: GmailSyncService
@@ -148,6 +153,11 @@ def build_services(settings: AppSettings | None = None) -> ApplicationServices:
         imports=OrderImportService(SecureTabularReader(), repository, XlsxOrderTemplateWriter()),
         manual_orders=ManualOrderService(repository),
         order_management=order_management,
+        order_archiving=OrderArchivingService(
+            repository,
+            XlsxOrderArchiveWriter(),
+            APPLICATION_DATA_ROOT / "data" / "order_archives",
+        ),
         printing=PrintingService(
             orders=order_management,
             renderer=ReportLabOrderRenderer(),

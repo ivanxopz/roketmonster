@@ -34,6 +34,7 @@
 - No publicar ejecutables sin firma digital, hash de release y prueba en un segundo equipo.
 - Detectar impresoras solo por acción del operador y no compartir sus nombres externamente.
 - Aceptar por arrastre solo un archivo local CSV o XLSX y conservar la confirmación humana.
+- Crear el respaldo XLSX antes de archivar un lote y neutralizar fórmulas en datos externos.
 
 ## Configuración local
 

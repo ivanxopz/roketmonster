@@ -12,8 +12,20 @@ La ficha separa información general, productos y seguimiento. Permite corregir 
 datos del cliente y las notas, o cambiar el estado. Cada escritura solicita una
 confirmación explícita y actualiza inmediatamente los indicadores y el listado.
 
+## Archivo masivo por estado
+
+El botón **Sacar de la vista** se habilita únicamente al elegir un estado específico.
+Opera sobre todos los pedidos visibles después de aplicar estado y búsqueda; por eso el
+operador debe revisar el contador antes de confirmar. ROKETMONSTER crea primero un Excel
+con resumen, ventas, productos, cantidades, fecha del pedido más antiguo y fecha de retiro.
+Después marca el lote como archivado y lo excluye del panel sin eliminarlo de SQLite.
+
+Los respaldos se organizan automáticamente en
+`data/order_archives/AÑO/MES` y cada ejecución utiliza un nombre único. Si el Excel no
+puede crearse, ningún pedido se retira de la visual.
+
 ## Trazabilidad
 
-El historial conserva creación, cambios de estado y ediciones de datos en orden
+El historial conserva creación, cambios de estado, ediciones y archivado en orden
 cronológico. Los conectores futuros deberán usar los mismos servicios para evitar
 actualizaciones sin auditoría.

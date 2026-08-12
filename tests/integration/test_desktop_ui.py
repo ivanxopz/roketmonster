@@ -17,7 +17,11 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 from roketmonster.bootstrap import build_services  # noqa: E402
 from roketmonster.config import AppSettings  # noqa: E402
+from roketmonster.modules.orders.application.services import OrderArchivingService  # noqa: E402
 from roketmonster.modules.orders.domain.models import OrderStatus  # noqa: E402
+from roketmonster.modules.orders.infrastructure.xlsx_archive_writer import (  # noqa: E402
+    XlsxOrderArchiveWriter,
+)
 from roketmonster.presentation.desktop.app import create_application  # noqa: E402
 from roketmonster.presentation.desktop.main_window import MainWindow  # noqa: E402
 from roketmonster.presentation.desktop.order_detail import OrderDetailDialog  # noqa: E402
@@ -243,6 +247,61 @@ class DesktopUiTests(unittest.TestCase):
         )
         self.assertEqual(len(self.services.order_management.history(reference)), 2)
         self.assertEqual(orders_page._metric_labels[OrderStatus.PREPARING].text(), "1")
+
+    def test_filtered_orders_are_exported_and_removed_from_view(self):
+        page = self.window.manual_page
+        page.order_id.setText("ARCHIVE-READY-1")
+        page.customer_name.setText("Josefina")
+        page.product_name.setText("Agenda")
+        page.quantity.setValue(2)
+        page.unit_price.setValue(5000)
+        with patch.object(
+            QMessageBox,
+            "question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            page.save_order()
+
+        orders_page = self.window.orders_page
+        orders_page.table.selectRow(0)
+        reference = orders_page.selected_reference()
+        self.assertIsNotNone(reference)
+        self.services.order_management.change_status(
+            reference,
+            OrderStatus.READY,
+            confirmed=True,
+        )
+        orders_page._archive_service = OrderArchivingService(
+            self.services.orders,
+            XlsxOrderArchiveWriter(),
+            Path(self.temporary_directory.name) / "archives",
+        )
+        orders_page.status_filter.setCurrentIndex(
+            orders_page.status_filter.findData(OrderStatus.READY)
+        )
+        self.assertEqual(orders_page.table.rowCount(), 1)
+        self.assertTrue(orders_page.archive_button.isEnabled())
+        self.assertEqual(orders_page.archive_button.text(), "Sacar 1 de la vista")
+
+        with (
+            patch.object(
+                QMessageBox,
+                "question",
+                return_value=QMessageBox.StandardButton.Yes,
+            ),
+            patch.object(QMessageBox, "information") as information,
+            patch.object(QMessageBox, "critical") as critical,
+        ):
+            orders_page.archive_visible_orders()
+
+        critical.assert_not_called()
+        information.assert_called_once()
+        self.assertEqual(orders_page.table.rowCount(), 0)
+        self.assertEqual(orders_page._metric_labels[None].text(), "0")
+        archive_files = list(
+            (Path(self.temporary_directory.name) / "archives").rglob("*.xlsx")
+        )
+        self.assertEqual(len(archive_files), 1)
 
     def test_printing_page_generates_mandatory_preview(self):
         page = self.window.manual_page

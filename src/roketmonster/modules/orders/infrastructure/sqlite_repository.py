@@ -281,7 +281,7 @@ class SqliteOrderRepository(OrderRepository):
             raise ValueError("limit debe estar entre 1 y 1000 y offset no puede ser negativo.")
 
         with self._session_factory() as session:
-            statement = select(OrderRecord)
+            statement = select(OrderRecord).where(OrderRecord.archived_at.is_(None))
             normalized_query = query.strip()
             if normalized_query:
                 escaped = self._escape_like(normalized_query)
@@ -318,12 +318,37 @@ class SqliteOrderRepository(OrderRepository):
     def count_by_status(self) -> dict[OrderStatus, int]:
         counts = {status: 0 for status in OrderStatus}
         with self._session_factory() as session:
-            statement = select(OrderRecord.status, func.count(OrderRecord.id)).group_by(
-                OrderRecord.status
+            statement = (
+                select(OrderRecord.status, func.count(OrderRecord.id))
+                .where(OrderRecord.archived_at.is_(None))
+                .group_by(OrderRecord.status)
             )
             for status, count in session.execute(statement):
                 counts[OrderStatus(status)] = count
         return counts
+
+    def archive_many(self, orders: list[SalesOrder], *, archived_at: datetime) -> int:
+        if not orders:
+            return 0
+        with self._session_factory.begin() as session:
+            records = self._find_many_records(session, orders)
+            archived = 0
+            for order in orders:
+                key = (order.source, _store_id(order.store_id), order.source_order_id)
+                record = records.get(key)
+                if record is None or record.archived_at is not None:
+                    continue
+                record.archived_at = archived_at
+                record.events.append(
+                    OrderEventRecord(
+                        event_type="order_archived",
+                        occurred_at=archived_at,
+                        previous_status=record.status,
+                        message="Pedido respaldado en Excel y retirado del panel.",
+                    )
+                )
+                archived += 1
+            return archived
 
     def update_status(
         self,
