@@ -19,9 +19,7 @@ from roketmonster.presentation.desktop.style import APP_STYLE
 def create_application(arguments: list[str] | None = None) -> QApplication:
     existing = QApplication.instance()
     application = (
-        existing
-        if isinstance(existing, QApplication)
-        else QApplication(arguments or sys.argv)
+        existing if isinstance(existing, QApplication) else QApplication(arguments or sys.argv)
     )
     application.setApplicationName("ROKETMONSTER")
     application.setOrganizationName("Ivan Höger")
@@ -68,7 +66,8 @@ def main() -> int:
             window.show()
             application.processEvents()
             valid = (
-                window.stack.count() == 13
+                window.stack.count() == 3
+                and window.sync_hub_page.workspace_stack.count() == 11
                 and window.sync_hub_page.route_combo.count() == 10
                 and window.orders_page.table.columnCount() == 8
                 and not window.orders_page.table.isHidden()

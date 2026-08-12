@@ -15,6 +15,9 @@ QLabel#pageSubtitle { color: #687086; font-size: 12px; }
 QFrame#card {
     background: white; border: 1px solid #e2e5ef; border-radius: 12px;
 }
+QFrame#setupHeader {
+    background: white; border: none; border-bottom: 1px solid #e2e5ef;
+}
 QLabel#metric { color: #6c55f7; font-size: 25px; font-weight: 800; }
 QLabel#sectionTitle { color: #252a3d; font-size: 14px; font-weight: 700; }
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit, QTextEdit {

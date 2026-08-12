@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -51,7 +52,6 @@ class _Worker(QObject):
 
 class SyncHubPage(QWidget):
     imported = Signal()
-    route_requested = Signal(str)
 
     def __init__(self, service: SyncHubService, onboarding: OnboardingService):
         super().__init__()
@@ -62,18 +62,40 @@ class SyncHubPage(QWidget):
         self._threads: set[QThread] = set()
         self._workers: set[_Worker] = set()
         self._row_by_channel: dict[str, int] = {}
+        self._route_pages: dict[str, QWidget] = {}
         self._build_ui()
         self.refresh_history()
         self.refresh_onboarding()
 
     def _build_ui(self) -> None:
-        layout = QVBoxLayout(self)
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        self.route_header = QFrame()
+        self.route_header.setObjectName("setupHeader")
+        route_header_layout = QHBoxLayout(self.route_header)
+        route_header_layout.setContentsMargins(30, 12, 30, 12)
+        self.back_button = QPushButton("← Volver al resumen")
+        self.back_button.setObjectName("secondaryButton")
+        self.back_button.clicked.connect(self.show_overview)
+        self.active_route_label = QLabel()
+        self.active_route_label.setObjectName("sectionTitle")
+        route_header_layout.addWidget(self.back_button)
+        route_header_layout.addWidget(self.active_route_label)
+        route_header_layout.addStretch()
+        self.route_header.setVisible(False)
+        root_layout.addWidget(self.route_header)
+
+        self.workspace_stack = QStackedWidget()
+        self.overview_page = QWidget()
+        layout = QVBoxLayout(self.overview_page)
         layout.setContentsMargins(30, 26, 30, 24)
         layout.setSpacing(14)
         title = QLabel("Inicio y configuración")
         title.setObjectName("pageTitle")
         subtitle = QLabel(
-            "Elija cómo ingresar pedidos y avance con una ruta guiada y verificable."
+            "Elija una fuente y complete todos sus pasos aquí, sin cambiar de sección."
         )
         subtitle.setObjectName("pageSubtitle")
         layout.addWidget(title)
@@ -84,7 +106,7 @@ class SyncHubPage(QWidget):
         starter_layout = QVBoxLayout(starter)
         starter_layout.setContentsMargins(18, 14, 18, 14)
         starter_layout.setSpacing(8)
-        starter_title = QLabel("1. Elija su primera fuente de pedidos")
+        starter_title = QLabel("1. Elija una fuente para configurarla aquí")
         starter_title.setObjectName("sectionTitle")
         starter_layout.addWidget(starter_title)
         starter_actions = QHBoxLayout()
@@ -150,6 +172,31 @@ class SyncHubPage(QWidget):
         self.import_button.clicked.connect(self.commit_all)
         footer.addWidget(self.import_button)
         layout.addLayout(footer)
+        self.workspace_stack.addWidget(self.overview_page)
+        root_layout.addWidget(self.workspace_stack, 1)
+
+    def attach_route_pages(self, pages: dict[str, QWidget]) -> None:
+        """Integra cada flujo operativo sin sacarlo del centro de configuración."""
+        if self._route_pages:
+            raise RuntimeError("Las rutas de configuración ya fueron integradas.")
+        self._route_pages = dict(pages)
+        for page in self._route_pages.values():
+            self.workspace_stack.addWidget(page)
+
+    def show_overview(self) -> None:
+        self.workspace_stack.setCurrentWidget(self.overview_page)
+        self.route_header.setVisible(False)
+        self.refresh_history()
+        self.refresh_onboarding()
+
+    def show_route(self, key: str) -> None:
+        page = self._route_pages.get(key)
+        route = self._routes.get(key)
+        if page is None or route is None:
+            return
+        self.active_route_label.setText(f"Configurando: {route.name}")
+        self.route_header.setVisible(True)
+        self.workspace_stack.setCurrentWidget(page)
 
     def refresh_history(self) -> None:
         latest = self._service.latest_runs()
@@ -205,7 +252,7 @@ class SyncHubPage(QWidget):
     def open_selected_route(self) -> None:
         key = self.route_combo.currentData()
         if isinstance(key, str) and key in self._routes:
-            self.route_requested.emit(key)
+            self.show_route(key)
 
     def check_all(self) -> None:
         self._run_background(

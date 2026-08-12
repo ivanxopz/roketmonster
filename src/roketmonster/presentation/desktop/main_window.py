@@ -96,36 +96,29 @@ class MainWindow(QMainWindow):
         self.tiendanube_page = TiendanubePage(services.tiendanube_sync)
         self.jumpseller_page = JumpsellerPage(services.jumpseller_sync)
         self.sync_hub_page = SyncHubPage(services.sync_hub, services.onboarding)
+        self._route_pages = {
+            "excel": self.import_page,
+            "manual": self.manual_page,
+            "eml": self.email_page,
+            "gmail": self.gmail_page,
+            "outlook": self.outlook_page,
+            "woocommerce": self.woocommerce_page,
+            "mercadolibre": self.mercadolibre_page,
+            "shopify": self.shopify_page,
+            "tiendanube": self.tiendanube_page,
+            "jumpseller": self.jumpseller_page,
+        }
+        self.sync_hub_page.attach_route_pages(self._route_pages)
         self.stack.addWidget(self.orders_page)
         self.stack.addWidget(self.sync_hub_page)
-        self.stack.addWidget(self.import_page)
-        self.stack.addWidget(self.manual_page)
         self.stack.addWidget(self.printing_page)
-        self.stack.addWidget(self.email_page)
-        self.stack.addWidget(self.gmail_page)
-        self.stack.addWidget(self.outlook_page)
-        self.stack.addWidget(self.woocommerce_page)
-        self.stack.addWidget(self.mercadolibre_page)
-        self.stack.addWidget(self.shopify_page)
-        self.stack.addWidget(self.tiendanube_page)
-        self.stack.addWidget(self.jumpseller_page)
 
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
         labels = (
             "Pedidos",
             "Inicio y configuración",
-            "Importar archivo",
-            "Registro manual",
             "Impresión",
-            "Correo EML",
-            "Gmail",
-            "Outlook",
-            "WooCommerce",
-            "Mercado Libre",
-            "Shopify",
-            "Tiendanube",
-            "Jumpseller",
         )
         for index, label_text in enumerate(labels):
             button = QPushButton(label_text)
@@ -157,19 +150,6 @@ class MainWindow(QMainWindow):
         self.tiendanube_page.imported.connect(self._order_saved)
         self.jumpseller_page.imported.connect(self._order_saved)
         self.sync_hub_page.imported.connect(self._order_saved)
-        self.sync_hub_page.route_requested.connect(self._open_onboarding_route)
-        self._route_pages = {
-            "excel": self.import_page,
-            "manual": self.manual_page,
-            "eml": self.email_page,
-            "gmail": self.gmail_page,
-            "outlook": self.outlook_page,
-            "woocommerce": self.woocommerce_page,
-            "mercadolibre": self.mercadolibre_page,
-            "shopify": self.shopify_page,
-            "tiendanube": self.tiendanube_page,
-            "jumpseller": self.jumpseller_page,
-        }
         self.show_page(1)
 
     def show_page(self, index: int) -> None:
@@ -180,24 +160,12 @@ class MainWindow(QMainWindow):
         if index == 0:
             self.orders_page.refresh()
         elif index == 1:
-            self.sync_hub_page.refresh_history()
-            self.sync_hub_page.refresh_onboarding()
-        elif index == 4:
+            self.sync_hub_page.show_overview()
+        elif index == 2:
             self.printing_page.refresh()
-        elif index == 5:
-            self.email_page.refresh()
-        elif index == 6:
-            self.gmail_page.refresh_orders()
-        elif index == 7:
-            self.outlook_page.refresh_orders()
 
     def _order_saved(self) -> None:
         self.show_page(0)
-
-    def _open_onboarding_route(self, key: str) -> None:
-        page = self._route_pages.get(key)
-        if page is not None:
-            self.show_page(self.stack.indexOf(page))
 
     @staticmethod
     def _local_drop_paths(event: QDragEnterEvent | QDropEvent) -> list[Path]:
@@ -222,7 +190,8 @@ class MainWindow(QMainWindow):
         event.acceptProposedAction()
 
     def load_tabular_file(self, path: Path) -> None:
-        self.show_page(self.stack.indexOf(self.import_page))
+        self.show_page(self.stack.indexOf(self.sync_hub_page))
+        self.sync_hub_page.show_route("excel")
         self.import_page.load_file(path)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802

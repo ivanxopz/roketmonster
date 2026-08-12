@@ -42,7 +42,7 @@ class OnboardingService:
                 route_type=route_type,
                 state=ReadinessState.READY,
                 guidance=guidance,
-                action_label="Comenzar",
+                action_label="Usar aquí",
             )
             for key, name, route_type, guidance in LOCAL_ROUTES
         ]
@@ -53,7 +53,7 @@ class OnboardingService:
                 route_type=route_type,
                 state=ReadinessState.UNVERIFIED,
                 guidance=guidance,
-                action_label="Configurar",
+                action_label="Configurar aquí",
             )
             for key, name, route_type, guidance in ACCOUNT_ROUTES
         )
@@ -76,7 +76,7 @@ class OnboardingService:
                     route_type="Tienda",
                     state=state,
                     guidance=guidance,
-                    action_label="Abrir canal",
+                    action_label="Configurar aquí",
                 )
             )
         return OnboardingSnapshot(routes=routes)

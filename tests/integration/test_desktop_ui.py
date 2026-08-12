@@ -39,8 +39,15 @@ class DesktopUiTests(unittest.TestCase):
         QApplication.processEvents()
         self.temporary_directory.cleanup()
 
-    def test_window_has_thirteen_operational_pages(self):
-        self.assertEqual(self.window.stack.count(), 13)
+    def test_window_has_three_primary_sections_and_ten_embedded_routes(self):
+        self.assertEqual(self.window.stack.count(), 3)
+        self.assertEqual(self.window.navigation.buttons().__len__(), 3)
+        self.assertEqual(self.window.sync_hub_page.workspace_stack.count(), 11)
+        self.assertEqual(self.window.stack.indexOf(self.window.import_page), -1)
+        self.assertGreater(
+            self.window.sync_hub_page.workspace_stack.indexOf(self.window.import_page),
+            0,
+        )
         self.assertEqual(self.window.windowTitle(), "ROKETMONSTER · Seguimiento de pedidos")
         self.assertEqual(self.window.orders_page.table.rowCount(), 0)
         self.assertEqual(self.window.orders_page.table.columnCount(), 8)
@@ -60,7 +67,12 @@ class DesktopUiTests(unittest.TestCase):
         page.route_combo.setCurrentIndex(page.route_combo.findData("excel"))
         page.open_selected_route()
 
-        self.assertEqual(self.window.stack.currentWidget(), self.window.import_page)
+        self.assertEqual(self.window.stack.currentWidget(), self.window.sync_hub_page)
+        self.assertEqual(
+            self.window.sync_hub_page.workspace_stack.currentWidget(),
+            self.window.import_page,
+        )
+        self.assertFalse(self.window.sync_hub_page.route_header.isHidden())
 
     def test_csv_flow_previews_validates_and_saves(self):
         path = Path(self.temporary_directory.name) / "pedidos.csv"
@@ -70,7 +82,11 @@ class DesktopUiTests(unittest.TestCase):
         )
 
         self.window.load_tabular_file(path)
-        self.assertEqual(self.window.stack.currentWidget(), self.window.import_page)
+        self.assertEqual(self.window.stack.currentWidget(), self.window.sync_hub_page)
+        self.assertEqual(
+            self.window.sync_hub_page.workspace_stack.currentWidget(),
+            self.window.import_page,
+        )
 
         self.assertEqual(self.window.import_page.preview_table.rowCount(), 1)
         self.assertTrue(self.window.import_page.import_button.isEnabled())
