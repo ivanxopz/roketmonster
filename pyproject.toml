@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "roketmonster"
-version = "0.2.7"
+version = "0.2.8"
 description = "Seguimiento universal y modular de pedidos multicanal."
 readme = "README.md"
 requires-python = ">=3.11"

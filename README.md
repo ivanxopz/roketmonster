@@ -8,7 +8,7 @@ operativos sin depender de una plataforma específica.
 
 ![Panel de pedidos con datos ficticios](docs/images/panel-pedidos.png)
 
-> **Estado:** MVP funcional para Windows · versión 0.2.7 · repositorio privado en etapa de
+> **Estado:** MVP funcional para Windows · versión 0.2.8 · repositorio privado en etapa de
 > validación. Los datos visibles en las capturas son completamente ficticios.
 
 ## El problema que resuelve
@@ -47,7 +47,7 @@ sin exigir que todas las fuentes estén conectadas desde el primer día.
 
 ## Capacidades principales
 
-- Panel consolidado con métricas, búsqueda, filtros y detalle por pedido.
+- Panel consolidado con métricas, búsqueda, filtros y cambio rápido de estado por pedido.
 - Modelo universal que conserva fuente, comprador, productos, SKU, cantidades y totales.
 - Estados trazables con historial de cambios y confirmación antes de modificar datos.
 - Prevención de duplicados mediante identidades estables por tienda y pedido.

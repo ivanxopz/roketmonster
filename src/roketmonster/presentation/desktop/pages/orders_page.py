@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -201,7 +202,7 @@ class OrdersPage(QWidget):
                     order.placed_at.strftime("%d/%m/%Y %H:%M"),
                     order.customer.name,
                     products,
-                    STATUS_NAMES[order.status],
+                    "",
                     str(sum(item.quantity for item in order.items)),
                     f"{order.currency} {order.grand_total:,.0f}".replace(",", "."),
                     order.source,
@@ -212,10 +213,74 @@ class OrdersPage(QWidget):
                     if column_index == 0:
                         item.setData(Qt.ItemDataRole.UserRole, reference)
                     self.table.setItem(row_index, column_index, item)
+                self.table.setCellWidget(
+                    row_index,
+                    4,
+                    self._status_selector(
+                        OrderReference(order.source, order.source_order_id, order.store_id),
+                        order.status,
+                    ),
+                )
         finally:
             self.table.blockSignals(previous_signal_state)
             self.table.setUpdatesEnabled(previous_update_state)
         self.table.viewport().update()
+
+    def _status_selector(
+        self,
+        reference: OrderReference,
+        current_status: OrderStatus,
+    ) -> QComboBox:
+        selector = QComboBox(self.table)
+        selector.setObjectName("quickStatusSelector")
+        selector.setToolTip("Cambiar rápidamente el estado de este pedido")
+        for status, display_name in STATUS_NAMES.items():
+            selector.addItem(display_name, status)
+        selector.setCurrentIndex(selector.findData(current_status))
+        selector.currentIndexChanged.connect(
+            lambda _index: self._change_status_from_table(
+                selector,
+                reference,
+                current_status,
+            )
+        )
+        return selector
+
+    def _change_status_from_table(
+        self,
+        selector: QComboBox,
+        reference: OrderReference,
+        previous_status: OrderStatus,
+    ) -> None:
+        raw_status = selector.currentData()
+        new_status = OrderStatus(raw_status)
+        if new_status == previous_status:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Confirmar cambio de estado",
+            (
+                f"¿Cambiar el pedido {reference.source_order_id} de "
+                f"{STATUS_NAMES[previous_status]} a {STATUS_NAMES[new_status]}?"
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            selector.blockSignals(True)
+            selector.setCurrentIndex(selector.findData(previous_status))
+            selector.blockSignals(False)
+            return
+        try:
+            self._service.change_status(
+                reference,
+                new_status,
+                confirmed=True,
+                message="Estado actualizado desde el panel de pedidos.",
+            )
+        except Exception as error:
+            QMessageBox.critical(self, "No fue posible cambiar el estado", str(error))
+        self.refresh()
 
     def clear_filters(self) -> None:
         self.search_input.clear()

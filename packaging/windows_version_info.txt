@@ -16,12 +16,12 @@ VSVersionInfo(
         [
           StringStruct('CompanyName', 'Ivan Höger'),
           StringStruct('FileDescription', 'Seguimiento modular de pedidos multicanal'),
-          StringStruct('FileVersion', '0.2.7'),
+          StringStruct('FileVersion', '0.2.8'),
           StringStruct('InternalName', 'ROKETMONSTER'),
           StringStruct('LegalCopyright', '© 2026 Ivan Höger'),
           StringStruct('OriginalFilename', 'ROKETMONSTER.exe'),
           StringStruct('ProductName', 'ROKETMONSTER'),
-          StringStruct('ProductVersion', '0.2.7')
+          StringStruct('ProductVersion', '0.2.8')
         ]
       )
     ]),

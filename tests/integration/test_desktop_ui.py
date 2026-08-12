@@ -9,6 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
+    QComboBox,
     QFileDialog,
     QHeaderView,
     QMessageBox,
@@ -184,6 +185,64 @@ class DesktopUiTests(unittest.TestCase):
             OrderStatus.PREPARING,
         )
         dialog.close()
+
+    def test_order_status_can_be_changed_quickly_from_table(self):
+        page = self.window.manual_page
+        page.order_id.setText("QUICK-STATUS-1")
+        page.customer_name.setText("Martina")
+        page.product_name.setText("Set de etiquetas")
+        page.unit_price.setValue(4500)
+        with patch.object(
+            QMessageBox,
+            "question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            page.save_order()
+
+        orders_page = self.window.orders_page
+        reference = orders_page.selected_reference()
+        if reference is None:
+            orders_page.table.selectRow(0)
+            reference = orders_page.selected_reference()
+        self.assertIsNotNone(reference)
+        selector = orders_page.table.cellWidget(0, 4)
+        self.assertIsInstance(selector, QComboBox)
+        self.assertEqual(selector.currentData(), OrderStatus.PENDING_REVIEW)
+
+        with (
+            patch.object(
+                QMessageBox,
+                "question",
+                return_value=QMessageBox.StandardButton.No,
+            ),
+            patch.object(QMessageBox, "critical") as critical,
+        ):
+            selector.setCurrentIndex(selector.findData(OrderStatus.READY))
+
+        critical.assert_not_called()
+        self.assertEqual(
+            self.services.order_management.get(reference).status,
+            OrderStatus.PENDING_REVIEW,
+        )
+        self.assertEqual(selector.currentData(), OrderStatus.PENDING_REVIEW)
+
+        with (
+            patch.object(
+                QMessageBox,
+                "question",
+                return_value=QMessageBox.StandardButton.Yes,
+            ),
+            patch.object(QMessageBox, "critical") as critical,
+        ):
+            selector.setCurrentIndex(selector.findData(OrderStatus.PREPARING))
+
+        critical.assert_not_called()
+        self.assertEqual(
+            self.services.order_management.get(reference).status,
+            OrderStatus.PREPARING,
+        )
+        self.assertEqual(len(self.services.order_management.history(reference)), 2)
+        self.assertEqual(orders_page._metric_labels[OrderStatus.PREPARING].text(), "1")
 
     def test_printing_page_generates_mandatory_preview(self):
         page = self.window.manual_page
