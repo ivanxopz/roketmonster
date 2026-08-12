@@ -3,7 +3,7 @@ param()
 
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$executable = Join-Path $projectRoot "dist\ROKETMONSTER\ROKETMONSTER-0.3.2.exe"
+$executable = Join-Path $projectRoot "dist\ROKETMONSTER\ROKETMONSTER-0.3.3.exe"
 $testData = Join-Path $projectRoot "tmp\package-smoke-data"
 
 if (-not (Test-Path -LiteralPath $executable)) {

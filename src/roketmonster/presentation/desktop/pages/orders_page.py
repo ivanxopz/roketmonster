@@ -71,6 +71,13 @@ class OrdersPage(QWidget):
         titles.addWidget(subtitle)
         header.addLayout(titles)
         header.addStretch()
+        self.open_archives_button = QPushButton("Abrir carpeta de respaldos")
+        self.open_archives_button.setObjectName("secondaryButton")
+        self.open_archives_button.setToolTip(
+            "Abre la carpeta donde ROKETMONSTER guarda los Excel retirados del panel."
+        )
+        self.open_archives_button.clicked.connect(self.open_archive_folder)
+        header.addWidget(self.open_archives_button)
         refresh_button = QPushButton("Actualizar panel")
         refresh_button.setObjectName("secondaryButton")
         refresh_button.clicked.connect(self.refresh)
@@ -325,6 +332,24 @@ class OrdersPage(QWidget):
         if self._last_archive_path is None:
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._last_archive_path.parent)))
+
+    def open_archive_folder(self) -> None:
+        try:
+            directory = self._archive_service.ensure_archive_directory()
+        except OSError as error:
+            QMessageBox.critical(
+                self,
+                "No fue posible abrir la carpeta",
+                f"No se pudo preparar la carpeta de respaldos:\n{error}",
+            )
+            return
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(directory)))
+        if not opened:
+            QMessageBox.warning(
+                self,
+                "No fue posible abrir la carpeta",
+                f"Abra manualmente esta ruta:\n{directory}",
+            )
 
     def _status_selector(
         self,

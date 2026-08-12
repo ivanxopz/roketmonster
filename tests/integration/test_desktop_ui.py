@@ -308,6 +308,31 @@ class DesktopUiTests(unittest.TestCase):
         )
         self.assertEqual(len(archive_files), 1)
 
+    def test_orders_page_opens_persistent_archive_directory(self):
+        archive_directory = Path(self.temporary_directory.name) / "archives"
+        orders_page = self.window.orders_page
+        orders_page._archive_service = OrderArchivingService(
+            self.services.orders,
+            XlsxOrderArchiveWriter(),
+            archive_directory,
+        )
+
+        with (
+            patch.object(QDesktopServices, "openUrl", return_value=True) as open_url,
+            patch.object(QMessageBox, "critical") as critical,
+            patch.object(QMessageBox, "warning") as warning,
+        ):
+            orders_page.open_archive_folder()
+
+        self.assertTrue(archive_directory.is_dir())
+        open_url.assert_called_once()
+        self.assertEqual(
+            Path(open_url.call_args.args[0].toLocalFile()).resolve(),
+            archive_directory.resolve(),
+        )
+        critical.assert_not_called()
+        warning.assert_not_called()
+
     def test_printing_page_generates_mandatory_preview(self):
         page = self.window.manual_page
         page.order_id.setText("PRINT-UI-1")

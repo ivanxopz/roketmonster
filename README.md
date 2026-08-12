@@ -8,7 +8,7 @@ operativos sin depender de una plataforma específica.
 
 ![Panel de pedidos con datos ficticios](docs/images/panel-pedidos.png)
 
-> **Estado:** MVP funcional para Windows · versión 0.3.2 · repositorio privado en etapa de
+> **Estado:** MVP funcional para Windows · versión 0.3.3 · repositorio privado en etapa de
 > validación. Los datos visibles en las capturas son completamente ficticios.
 
 ## El problema que resuelve

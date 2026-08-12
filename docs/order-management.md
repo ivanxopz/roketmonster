@@ -23,6 +23,9 @@ Al terminar abre automáticamente el Excel, mantiene su ruta visible en el panel
 el botón **Abrir carpeta**. Si Windows no puede abrir el archivo, abre la carpeta como
 alternativa.
 
+El botón permanente **Abrir carpeta de respaldos**, ubicado en la cabecera del panel,
+permite acceder a todos los archivos aunque aún no se haya archivado durante la sesión.
+
 El libro utiliza una sola tabla con su filtro nativo. No se superponen filtros de hoja y
 tabla, porque Excel considera esa combinación inválida y repara el archivo al abrirlo.
 

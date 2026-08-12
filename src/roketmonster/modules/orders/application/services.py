@@ -62,6 +62,16 @@ class OrderArchivingService:
         self._writer = writer
         self._directory = directory
 
+    @property
+    def archive_directory(self) -> Path:
+        """Carpeta raíz donde se organizan los respaldos por año y mes."""
+        return self._directory
+
+    def ensure_archive_directory(self) -> Path:
+        """Crea la carpeta operativa si aún no existe y devuelve su ruta."""
+        self._directory.mkdir(parents=True, exist_ok=True)
+        return self._directory
+
     def archive(
         self,
         orders: list[SalesOrder],

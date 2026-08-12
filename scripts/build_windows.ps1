@@ -6,8 +6,8 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $python = Join-Path $projectRoot ".venv\Scripts\python.exe"
 $spec = Join-Path $projectRoot "roketmonster.spec"
 $distTarget = Join-Path $projectRoot "dist\ROKETMONSTER"
-$executableName = "ROKETMONSTER-0.3.2.exe"
-$archive = Join-Path $projectRoot "output\ROKETMONSTER-0.3.2-windows-x64.zip"
+$executableName = "ROKETMONSTER-0.3.3.exe"
+$archive = Join-Path $projectRoot "output\ROKETMONSTER-0.3.3-windows-x64.zip"
 
 if (-not (Test-Path -LiteralPath $python)) {
     throw "No existe .venv. Cree el entorno e instale .[dev] antes de construir."
