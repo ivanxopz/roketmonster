@@ -23,6 +23,9 @@ Al terminar abre automáticamente el Excel, mantiene su ruta visible en el panel
 el botón **Abrir carpeta**. Si Windows no puede abrir el archivo, abre la carpeta como
 alternativa.
 
+El libro utiliza una sola tabla con su filtro nativo. No se superponen filtros de hoja y
+tabla, porque Excel considera esa combinación inválida y repara el archivo al abrirlo.
+
 Los respaldos se organizan automáticamente en
 `data/order_archives/AÑO/MES` y cada ejecución utiliza un nombre único. Si el Excel no
 puede crearse, ningún pedido se retira de la visual.

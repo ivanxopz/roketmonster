@@ -3,6 +3,7 @@ import unittest
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
@@ -117,6 +118,12 @@ class OrderArchivingTests(unittest.TestCase):
             )
         finally:
             workbook.close()
+
+        with ZipFile(result.path) as archive:
+            worksheet_xml = archive.read("xl/worksheets/sheet1.xml")
+            table_xml = archive.read("xl/tables/table1.xml")
+        self.assertNotIn(b"<autoFilter", worksheet_xml)
+        self.assertIn(b"<autoFilter", table_xml)
 
 
 if __name__ == "__main__":

@@ -153,7 +153,6 @@ class XlsxOrderArchiveWriter(OrderArchiveWriter):
             cell.font = Font(color="FFFFFF", bold=True)
             cell.alignment = Alignment(horizontal="center")
         sheet.freeze_panes = "A2"
-        sheet.auto_filter.ref = sheet.dimensions
         table = Table(displayName="PedidosArchivados", ref=sheet.dimensions)
         table.tableStyleInfo = TableStyleInfo(
             name="TableStyleMedium4",
