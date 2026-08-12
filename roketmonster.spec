@@ -28,7 +28,7 @@ executable = EXE(
     analysis.scripts,
     [],
     exclude_binaries=True,
-    name="ROKETMONSTER",
+    name="ROKETMONSTER-0.3.1",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtGui import QDesktopServices  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QComboBox,
@@ -291,13 +292,17 @@ class DesktopUiTests(unittest.TestCase):
             ),
             patch.object(QMessageBox, "information") as information,
             patch.object(QMessageBox, "critical") as critical,
+            patch.object(QDesktopServices, "openUrl", return_value=True) as open_url,
         ):
             orders_page.archive_visible_orders()
 
         critical.assert_not_called()
         information.assert_called_once()
+        open_url.assert_called_once()
         self.assertEqual(orders_page.table.rowCount(), 0)
         self.assertEqual(orders_page._metric_labels[None].text(), "0")
+        self.assertFalse(orders_page.archive_result_card.isHidden())
+        self.assertIn("Excel creado:", orders_page.archive_result_label.text())
         archive_files = list(
             (Path(self.temporary_directory.name) / "archives").rglob("*.xlsx")
         )

@@ -19,6 +19,9 @@ Opera sobre todos los pedidos visibles después de aplicar estado y búsqueda; p
 operador debe revisar el contador antes de confirmar. ROKETMONSTER crea primero un Excel
 con resumen, ventas, productos, cantidades, fecha del pedido más antiguo y fecha de retiro.
 Después marca el lote como archivado y lo excluye del panel sin eliminarlo de SQLite.
+Al terminar abre automáticamente el Excel, mantiene su ruta visible en el panel y ofrece
+el botón **Abrir carpeta**. Si Windows no puede abrir el archivo, abre la carpeta como
+alternativa.
 
 Los respaldos se organizan automáticamente en
 `data/order_archives/AÑO/MES` y cada ejecución utiliza un nombre único. Si el Excel no

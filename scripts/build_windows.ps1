@@ -6,7 +6,8 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $python = Join-Path $projectRoot ".venv\Scripts\python.exe"
 $spec = Join-Path $projectRoot "roketmonster.spec"
 $distTarget = Join-Path $projectRoot "dist\ROKETMONSTER"
-$archive = Join-Path $projectRoot "output\ROKETMONSTER-0.3.0-windows-x64.zip"
+$executableName = "ROKETMONSTER-0.3.1.exe"
+$archive = Join-Path $projectRoot "output\ROKETMONSTER-0.3.1-windows-x64.zip"
 
 if (-not (Test-Path -LiteralPath $python)) {
     throw "No existe .venv. Cree el entorno e instale .[dev] antes de construir."
@@ -23,8 +24,8 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "PyInstaller no pudo construir ROKETMONSTER."
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $distTarget "ROKETMONSTER.exe"))) {
-        throw "La construcción no produjo ROKETMONSTER.exe."
+    if (-not (Test-Path -LiteralPath (Join-Path $distTarget $executableName))) {
+        throw "La construcción no produjo $executableName."
     }
     New-Item -ItemType Directory -Force -Path (Split-Path $archive) | Out-Null
     Compress-Archive -Path (Join-Path $distTarget "*") -DestinationPath $archive -Force

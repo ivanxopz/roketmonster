@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -46,6 +49,7 @@ class OrdersPage(QWidget):
         self._service = service
         self._archive_service = archive_service
         self._visible_orders: list[SalesOrder] = []
+        self._last_archive_path: Path | None = None
         self._metric_labels: dict[OrderStatus | None, QLabel] = {}
         self._build_ui()
         self.refresh()
@@ -131,6 +135,24 @@ class OrdersPage(QWidget):
         filter_layout.addWidget(clear_button)
         filter_layout.addWidget(self.archive_button)
         layout.addWidget(filters)
+
+        self.archive_result_card = QFrame()
+        self.archive_result_card.setObjectName("card")
+        archive_result_layout = QHBoxLayout(self.archive_result_card)
+        archive_result_layout.setContentsMargins(14, 8, 14, 8)
+        self.archive_result_label = QLabel()
+        self.archive_result_label.setObjectName("success")
+        self.archive_result_label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.archive_result_label.setWordWrap(True)
+        self.open_archive_folder_button = QPushButton("Abrir carpeta")
+        self.open_archive_folder_button.setObjectName("secondaryButton")
+        self.open_archive_folder_button.clicked.connect(self.open_last_archive_folder)
+        archive_result_layout.addWidget(self.archive_result_label, 1)
+        archive_result_layout.addWidget(self.open_archive_folder_button)
+        self.archive_result_card.setVisible(False)
+        layout.addWidget(self.archive_result_card)
 
         list_header = QHBoxLayout()
         list_title = QLabel("PEDIDOS DE TODAS LAS FUENTES")
@@ -282,6 +304,14 @@ class OrdersPage(QWidget):
             self.refresh()
             return
         self.refresh()
+        self._last_archive_path = result.path
+        self.archive_result_label.setText(
+            f"Excel creado: {result.path}"
+        )
+        self.archive_result_card.setVisible(True)
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(result.path)))
+        if not opened:
+            self.open_last_archive_folder()
         QMessageBox.information(
             self,
             "Pedidos respaldados",
@@ -290,6 +320,11 @@ class OrdersPage(QWidget):
                 f"Excel creado en:\n{result.path}"
             ),
         )
+
+    def open_last_archive_folder(self) -> None:
+        if self._last_archive_path is None:
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._last_archive_path.parent)))
 
     def _status_selector(
         self,
